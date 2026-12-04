@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.2.0 — unreleased
+## 1.3.0
+
+- Distant Horizons 3.4: built against DH 3.4.0 and now requires DH 3.4.x (NeoForge `[3.4,3.5)`, Fabric breaks
+  `<3.4` / `>=3.5`). 1.2.0 refused DH 3.4. Nothing else changed: every DH internal the mod reads is the same in 3.4.0
+  (compiled and self-checked against it), and the shared terrain format is unchanged. DH 3.4 upgrades its world
+  databases on first load; server and clients should run the same DH version for terrain sharing.
+
+## 1.2.0
 
 - Fabric 1.21.1 build (`maphorizons-fabric-1.2.0.jar`, needs Fabric API) alongside NeoForge
   (`maphorizons-neoforge-1.2.0.jar`). Same features, FTB Teams scoping included. Fabric config files use the same keys

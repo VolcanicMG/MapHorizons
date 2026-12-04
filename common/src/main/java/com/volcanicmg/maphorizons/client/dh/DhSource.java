@@ -58,7 +58,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import org.slf4j.Logger;
 
 /**
- * Every Distant Horizons internal this mod touches (DH 3.3.x), in one class. Reads the client's LOD database
+ * Every Distant Horizons internal this mod touches (DH 3.4.x), in one class. Reads the client's LOD database
  * through {@link FullDataSourceProviderV2}: on multiplayer that is the store of LODs received from the server.
  * Any linkage or runtime failure disables DH painting instead of crashing.
  */

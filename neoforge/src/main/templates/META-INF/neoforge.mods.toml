@@ -40,7 +40,7 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="distanthorizons"
     type="optional"
-    versionRange="[3.3,3.4)"
+    versionRange="[3.4,3.5)"
     ordering="AFTER"
     side="CLIENT"
 

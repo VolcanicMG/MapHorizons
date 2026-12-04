@@ -48,9 +48,9 @@ Verified against World Map 1.47.0:
 Rejected: writing Xaero's internal map data (bakes DH data into saves, fragile, ~3x code); writing Xaero's
 on-disk format (undocumented, versioned, overwritten); there is no Xaero API for external sources.
 
-## Client: read DH data (DH 3.3.1 internals, isolated in one class `DhSource`)
+## Client: read DH data (DH 3.4.0 internals; 3.3.1 originally, isolated in one class `DhSource`)
 
-Pin `distanthorizons` to `[3.3,3.4)`; catch `LinkageError` and disable cleanly.
+Pin `distanthorizons` to `[3.4,3.5)` (was `[3.3,3.4)` until 1.3.0); catch `LinkageError` and disable cleanly.
 - On a multiplayer client, `DhApi.Delayed.terrainRepo` reads `DhClientLevel.remoteDataSourceProvider`
   (`RemoteFullDataSourceProvider`): the client's SQLite of LODs received from the server, kept across sessions.
   With default DH settings this is full block detail (DetailLevel 0) everywhere.
@@ -104,7 +104,7 @@ Pin `distanthorizons` to `[3.3,3.4)`; catch `LinkageError` and disable cleanly.
 ## Components
 
 1. Build: copy colony-borders `build.gradle`; compileOnly exact pack jars in gitignored `libs/`: xaeroworldmap 1.47.0,
-   xaerolib 1.7.3 (from the WM jarjar), DistantHorizons 3.3.1, ftb-teams-neoforge-2101.1.11 (+ architectury / ftb-library if javac needs them).
+   xaerolib 1.7.3 (from the WM jarjar), DistantHorizons 3.4.0, ftb-teams-neoforge-2101.1.11 (+ architectury / ftb-library if javac needs them).
    Mod loads on both sides; dedicated server never touches client, Xaero or DH classes.
 2. Mixins (client): `RegistryMixin` (HighlighterRegistry.end, add at 0), `LeafTextureMixin` (applyHighlights HEAD/RETURN ThreadLocal).
    Mixin plugin skips them unless Xaero WM and DH are loaded.

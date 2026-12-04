@@ -22,7 +22,7 @@ dependencies {
     compileOnly files(
             '../libs/xaeroworldmap-neoforge-1.21.1-1.47.0.jar',
             '../libs/xaerolib-neoforge-1.21.1-1.7.3.jar',
-            '../libs/DistantHorizons-3.3.1-1.21.1-fabric-neoforge.jar',
+            '../libs/DistantHorizons-3.4.0-1.21.1-fabric-neoforge.jar',
             '../libs/ftb-teams-neoforge-2101.1.11.jar',
             '../libs/architectury-13.0.11-neoforge.jar'
     )

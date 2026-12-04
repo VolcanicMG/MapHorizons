@@ -134,7 +134,7 @@ mkdir -p libs   # copy the exact jars listed in */build.gradle into libs/ (gitig
 `libs/` holds the NeoForge pack jars (Xaero's World Map 1.47.0, xaerolib 1.7.3 from the Xaero jar's
 `META-INF/jarjar/`, FTB Teams 2101.1.11, Architectury 13.0.11), the Fabric equivalents (Xaero's World Map
 `fabric-1.21.1-1.47.0` from Modrinth with xaerolib from its `META-INF/jars/`, `ftb-teams-fabric-2101.1.11` from
-maven.ftb.dev, `architectury-fabric-13.0.11` from maven.architectury.dev) and the universal Distant Horizons 3.3.1
+maven.ftb.dev, `architectury-fabric-13.0.11` from maven.architectury.dev) and the universal Distant Horizons 3.4.0
 jar used by both.
 
 `build` also runs `selfCheck` (in `common`), an assert-based check of the bitsets, terrain maths and the Fabric
