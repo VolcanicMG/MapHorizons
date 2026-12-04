@@ -34,10 +34,11 @@ import java.util.ArrayList;
 import it.unimi.dsi.fastutil.bytes.ByteArrayList;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.awt.Color;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
@@ -141,19 +142,20 @@ public final class DhSource {
                 if (a == null || a.mcLevel() != mc) tryAttach(mc);
             }
             Map<ResourceLocation, Long2LongOpenHashMap> changed = new HashMap<>();
-            Map<ResourceLocation, LongOpenHashSet> regions = new HashMap<>();
+            Map<ResourceLocation, Long2LongOpenHashMap> regions = new HashMap<>();
             for (Dirty d; (d = DIRTY.poll()) != null; ) {
                 Long2LongOpenHashMap idx = changed.computeIfAbsent(d.dim(),
                         k -> new Long2LongOpenHashMap(INDEX.getOrDefault(k, new Long2LongOpenHashMap())));
                 int tx = DhSectionPos.getX(d.pos()), tz = DhSectionPos.getZ(d.pos());
                 long key = Bits.tileRegionKey(tx, tz);
                 idx.put(key, idx.get(key) | Bits.tileBit(tx, tz));
-                regions.computeIfAbsent(d.dim(), k -> new LongOpenHashSet()).add(key);
+                Long2LongOpenHashMap tiles = regions.computeIfAbsent(d.dim(), k -> new Long2LongOpenHashMap());
+                tiles.put(key, tiles.get(key) | Bits.tileBit(tx, tz));
             }
             INDEX.putAll(changed);
             // One refresh per region per tick, however many sections DH streamed in.
-            regions.forEach((dim, keys) -> keys.forEach((long key) ->
-                    RegionColours.refresh(dim, Bits.unpackX(key), Bits.unpackZ(key))));
+            regions.forEach((dim, tiles) -> tiles.long2LongEntrySet().forEach(e -> RegionColours.refresh(dim,
+                    Bits.unpackX(e.getLongKey()), Bits.unpackZ(e.getLongKey()), e.getLongValue())));
             RegionColours.flushDeferred();
         } catch (RuntimeException | LinkageError e) {
             disable(e);
@@ -235,6 +237,8 @@ public final class DhSource {
         if (!LEVELS.remove(dim, a)) return;
         a.provider().removeDataSourceUpdateListener(a.listener());
         INDEX.remove(dim);
+        // Canvases are worker-only; they would otherwise hold the old level until evicted.
+        RegionColours.submit(() -> CANVASES.values().removeIf(c -> c.attached == a));
         RegionColours.dropDimension(dim);
         LOG.info("MapHorizons: detached {}", dim);
     }
@@ -266,6 +270,7 @@ public final class DhSource {
                 idx.values().longStream().map(Long::bitCount).sum(), idx.size(), a.provider().getClass().getSimpleName(),
                 a.provider().repo.databaseFile);
         // Drop anything (e.g. empty results) computed against a previous attach of this dimension.
+        CANVASES.keySet().removeIf(k -> k.dim().equals(dim));
         RegionColours.dropDimension(dim);
         RegionColours.permissionsChangedAll();
     }
@@ -389,7 +394,10 @@ public final class DhSource {
         }
     }
 
-    /** Per-region scratch: colour-key ids per pixel, filled while sections are open, coloured afterwards. */
+    /**
+     * Per-region state: colour-key ids per pixel, filled while sections are open, coloured afterwards. Kept after a
+     * compute (see {@link #CANVASES}) so a DH update re-reads only the tiles that changed.
+     */
     private static final class Canvas {
         final int n = RegionColours.SIZE;
         final int[] height = new int[n * n];
@@ -406,20 +414,69 @@ public final class DhSource {
         final List<ColourKey> keys = new ArrayList<>();
         final Map<ColourKey, Integer> ids = new HashMap<>();
         final List<Integer> dhColours = new ArrayList<>();
+        // What this canvas was painted against; any difference means a full repaint.
+        Attached attached;
+        boolean xaero;
+        int generation;
+        // Indexed tiles that were empty in DH at their last read.
+        long emptyTiles;
 
         Canvas() {
+            reset();
+        }
+
+        void reset() {
             Arrays.fill(height, Integer.MIN_VALUE);
+            Arrays.fill(coarse, false);
             Arrays.fill(north, Integer.MIN_VALUE);
             Arrays.fill(west, Integer.MIN_VALUE);
+            keys.clear();
+            ids.clear();
+            dhColours.clear();
+            emptyTiles = 0;
         }
+
+        /** Forgets tile bit t before it is read again. Its colour keys stay; an unused key costs nothing. */
+        void clearTile(int t) {
+            int x0 = (t % TILES) * 64, z0 = (t / TILES) * 64;
+            for (int z = z0; z < z0 + 64; z++) {
+                Arrays.fill(height, z * n + x0, z * n + x0 + 64, Integer.MIN_VALUE);
+                Arrays.fill(coarse, z * n + x0, z * n + x0 + 64, false);
+            }
+        }
+    }
+
+    private record CanvasKey(ResourceLocation dim, long region) {
+    }
+
+    // ponytail: ~4.5 MB each; raise if more regions than this keep repainting at once while DH generates.
+    private static final int MAX_CANVASES = 8;
+    // Worker only, LRU: canvases of the most recently painted regions.
+    private static final LinkedHashMap<CanvasKey, Canvas> CANVASES = new LinkedHashMap<>(16, 0.75f, true);
+    // Worker only: scratch for the coarse-terrain blur.
+    private static final int AREA = RegionColours.SIZE * RegionColours.SIZE;
+    private static final double[] BLUR_TMP = new double[AREA], BLUR_OUT = new double[AREA];
+    private static final int[] BLUR_CNT = new int[AREA];
+
+    /** Worker: a blank canvas, reusing the least recently used one once the pool is full. */
+    private static Canvas blankCanvas() {
+        if (CANVASES.size() < MAX_CANVASES) return new Canvas();
+        Iterator<Canvas> it = CANVASES.values().iterator();
+        Canvas c = it.next();
+        it.remove();
+        c.reset();
+        return c;
     }
 
     private static boolean xaeroColours() {
         return Config.COLOR_MODE.get() == Config.ColorMode.XAERO && !XaeroColours.failed();
     }
 
-    /** Worker only: reads the region's leaf sections from DH (SQLite) and paints them. */
-    public static RegionColours.Result computeRegion(ResourceLocation dim, long regionKey) {
+    /**
+     * Worker only: reads the region's leaf sections from DH (SQLite) and paints them. Given {@code dirtyTiles} and
+     * this region's canvas from its last compute, only those tiles are read again; shading is redone region-wide.
+     */
+    public static RegionColours.Result computeRegion(ResourceLocation dim, long regionKey, long dirtyTiles) {
         Attached a = LEVELS.get(dim);
         Long2LongOpenHashMap idx = INDEX.get(dim);
         if (disabled || a == null || idx == null) return NOTHING;
@@ -428,22 +485,33 @@ public final class DhSource {
         long started = System.nanoTime();
         boolean xaero = xaeroColours();
         int rx = Bits.unpackX(regionKey), rz = Bits.unpackZ(regionKey);
-        Canvas c = new Canvas();
-        int emptyTiles = 0;
+        int generation = RegionColours.generation();
+        CanvasKey ck = new CanvasKey(dim, regionKey);
+        // Out of the pool while painting: a compute that fails must not leave a half-painted canvas behind.
+        Canvas c = CANVASES.remove(ck);
+        boolean partial = dirtyTiles != 0 && c != null && c.attached == a && c.xaero == xaero
+                && c.generation == generation;
+        if (c == null) c = blankCanvas();
+        else if (!partial) c.reset();
+        long read = partial ? dirtyTiles & mask : mask;
         try {
             for (int t = 0; t < 64; t++) {
-                if ((mask & 1L << t) == 0) continue;
+                if ((read & 1L << t) == 0) continue;
+                if (partial) c.clearTile(t);
                 int tx = rx * TILES + (t % TILES), tz = rz * TILES + (t / TILES);
                 // Fresh source per read; must be closed. Missing sections come back empty.
                 try (FullDataSourceV2 src = read(a, DhSectionPos.encode(LEAF, tx, tz))) {
                     if (src == null || src.isEmpty) {
-                        emptyTiles++;
+                        c.emptyTiles |= 1L << t;
                         continue;
                     }
+                    c.emptyTiles &= ~(1L << t);
                     paintSection(a, src, tx, tz, rx, rz, c, !xaero);
                 }
             }
-            readApron(a, idx, rx, rz, c);
+            // ponytail: a partial repaint only fills apron tiles still missing; an apron tile DH later refines keeps
+            // its old edge heights (1-px shading) until this region's next full repaint.
+            readApron(a, idx, rx, rz, c, partial);
         } catch (LinkageError e) {
             disable(e);
             return NOTHING;
@@ -460,21 +528,27 @@ public final class DhSource {
             for (ColourKey k : c.keys) keys.add(xaeroKey(k));
             palette = XaeroColours.resolve(keys);
             // Xaero failed for the session: redo this region with DH colours. Timed out: retry later.
-            if (palette == null) return XaeroColours.failed() ? computeRegion(dim, regionKey) : new RegionColours.Result(null, true);
+            if (palette == null) return XaeroColours.failed() ? computeRegion(dim, regionKey, 0) : new RegionColours.Result(null, true);
         } else {
             palette = c.dhColours.stream().mapToInt(Integer::intValue).toArray();
         }
-        int[] out = shadeAndPack(c, palette, xaero);
         int painted = 0;
         int coarse = 0;
         for (int i = 0; i < c.height.length; i++) {
             if (c.height[i] != Integer.MIN_VALUE) painted++;
             if (c.coarse[i]) coarse++;
         }
+        c.anyCoarse = coarse > 0;
+        int[] out = shadeAndPack(c, palette, xaero);
+        c.attached = a;
+        c.xaero = xaero;
+        c.generation = generation;
+        if (LEVELS.get(dim) == a) CANVASES.put(ck, c);
+        int emptyTiles = Long.bitCount(c.emptyTiles & mask);
         // Holes inside painted areas: "empty" = DH has the section indexed but no data in it yet.
-        debug("region {} {},{}: {} sections indexed, {} empty, {} columns painted ({} coarse), {} colours ({}), {} ms",
-                dim, rx, rz, Long.bitCount(mask), emptyTiles, painted, coarse, c.keys.size(), xaero ? "xaero" : "dh",
-                (System.nanoTime() - started) / 1_000_000);
+        debug("region {} {},{}: {} sections indexed, {} read{}, {} empty, {} columns painted ({} coarse), {} colours ({}), {} ms",
+                dim, rx, rz, Long.bitCount(mask), Long.bitCount(read), partial ? " (partial)" : "", emptyTiles, painted,
+                coarse, c.keys.size(), xaero ? "xaero" : "dh", (System.nanoTime() - started) / 1_000_000);
         return new RegionColours.Result(painted > 0 ? out : null, emptyTiles > 0);
     }
 
@@ -490,7 +564,7 @@ public final class DhSource {
         int n = c.n;
         double strength = Config.SHADE_STRENGTH.get();
         int[] out = new int[n * n];
-        double[] smooth = c.anyCoarse ? TerrainMath.blur(c.height, n, COARSE_BLUR) : null;
+        double[] smooth = c.anyCoarse ? TerrainMath.blur(c.height, n, COARSE_BLUR, BLUR_TMP, BLUR_CNT, BLUR_OUT) : null;
         for (int z = 0; z < n; z++)
             for (int x = 0; x < n; x++) {
                 int i = z * n + x;
@@ -556,15 +630,16 @@ public final class DhSource {
     }
 
     /** Surface heights just outside the region's north and west edges, from the neighbouring sections. */
-    private static void readApron(Attached a, Long2LongOpenHashMap idx, int rx, int rz, Canvas c) {
+    private static void readApron(Attached a, Long2LongOpenHashMap idx, int rx, int rz, Canvas c, boolean missingOnly) {
         for (int k = 0; k < TILES; k++) {
-            edge(a, idx, rx * TILES + k, rz * TILES - 1, true, c.north, k * 64);
-            edge(a, idx, rx * TILES - 1, rz * TILES + k, false, c.west, k * 64);
+            edge(a, idx, rx * TILES + k, rz * TILES - 1, true, c.north, k * 64, missingOnly);
+            edge(a, idx, rx * TILES - 1, rz * TILES + k, false, c.west, k * 64, missingOnly);
         }
     }
 
     private static void edge(Attached a, Long2LongOpenHashMap idx, int tx, int tz, boolean southRow, int[] into,
-                             int offset) {
+                             int offset, boolean missingOnly) {
+        if (missingOnly && into[offset] != Integer.MIN_VALUE) return;
         if ((idx.get(Bits.tileRegionKey(tx, tz)) & Bits.tileBit(tx, tz)) == 0) return;
         try (FullDataSourceV2 src = read(a, DhSectionPos.encode(LEAF, tx, tz))) {
             if (src == null || src.isEmpty) return;

@@ -113,6 +113,13 @@ Pin `distanthorizons` to `[3.4,3.5)` (was `[3.3,3.4)` until 1.3.0); catch `Linka
 4. `RegionColours`: LRU of `int[512*512]` per region (`cacheRegions`, default 48 ~ 1 MB each). Worker computes from leaf sections:
    surface point, DH colour, darken liquids by depth to next solid point, shade by height vs north/west neighbours
    (`shadeStrength`), pack. Per-region version only increases on recompute/permission change, never on eviction.
+   Incremental repaints: `DhSource.tick` passes each region's changed-tile mask to `RegionColours.refresh`, which ORs
+   it into `DIRTY_TILES`; the worker hands it to `computeRegion`. The worker keeps an LRU of 8 per-region canvases
+   (~4.5 MB each: heights, colour-key ids, liquid/coarse flags, empty-tile mask). With a canvas painted against the
+   same attach, colour mode and settings generation, only the dirty tiles are cleared and re-read from SQLite;
+   shading is always redone region-wide from the canvas. Anything else (cache miss, retry, settings change) is a
+   full repaint into a pooled canvas. A refresh that arrives while its region is computing is re-run when the
+   compute ends. The apron is only filled where missing on partial repaints.
 5. `TerrainHighlighter extends xaero.map.highlight.ChunkHighlighter`, `super(true)`: DH index + allowed mask; cache miss ->
    null + enqueue; else copy 16 rows into `resultStore`. `getColors` and tooltips null.
 6. Server: `ExploredData`, `ExploredSync`, `FtbTeamsCompat`, `ExploredPayload`.

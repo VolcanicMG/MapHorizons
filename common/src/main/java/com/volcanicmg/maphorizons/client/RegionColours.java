@@ -9,7 +9,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.function.BiFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
@@ -38,8 +37,16 @@ public final class RegionColours {
     // DH network data may arrive without the provider listener firing; retry holes on this delay.
     private static final long RETRY_MS = 30_000;
 
-    /** Computes a region (dim, packed region key). Set by the DH layer. */
-    private static volatile BiFunction<ResourceLocation, Long, Result> computer;
+    /** Computes a region. Set by the DH layer. */
+    public interface Computer {
+        /**
+         * @param dirtyTiles 64x64-block tiles (bit {@code tz%8*8 + tx%8}) changed since this region's last compute;
+         *                   0 = recompute everything
+         */
+        Result compute(ResourceLocation dim, long region, long dirtyTiles);
+    }
+
+    private static volatile Computer computer;
     private static volatile HashClearer hashClearer;
 
     /** Clears Xaero's cached region hashes so changed regions re-render. Main thread only. */
@@ -64,6 +71,8 @@ public final class RegionColours {
     private static final long REFRESH_DEBOUNCE_MS = 1500;
     private static final Map<Key, Long> LAST_REFRESH = new ConcurrentHashMap<>();
     private static final Set<Key> DEFERRED = ConcurrentHashMap.newKeySet();
+    // DH tiles changed since each region's last compute, so a refresh re-reads only those.
+    private static final Map<Key, Long> DIRTY_TILES = new ConcurrentHashMap<>();
     private static volatile int epoch;
     // Bumped by clearAll; a compute started before a clear must not store old-mode colours.
     private static final java.util.concurrent.atomic.AtomicInteger GENERATION = new java.util.concurrent.atomic.AtomicInteger();
@@ -73,7 +82,7 @@ public final class RegionColours {
     }
 
     /** Wires the DH computer and Xaero hash clearer; only called when both mods are present. */
-    public static void install(BiFunction<ResourceLocation, Long, Result> regionComputer, HashClearer clearer) {
+    public static void install(Computer regionComputer, HashClearer clearer) {
         computer = regionComputer;
         hashClearer = clearer;
     }
@@ -96,10 +105,10 @@ public final class RegionColours {
         synchronized (CACHE) {
             hit = CACHE.get(k);
         }
-        if (hit == null) request(k);
+        if (hit == null) request(k, false);
         else {
             Long retry = RETRY_AT.get(k);
-            if (retry != null && System.currentTimeMillis() > retry) request(k);
+            if (retry != null && System.currentTimeMillis() > retry) request(k, false);
         }
         return hit == EMPTY ? null : hit;
     }
@@ -108,8 +117,9 @@ public final class RegionColours {
      * DH data changed: recompute in the background (old colours stay until then) if the region is cached;
      * otherwise just bump the version so Xaero asks for it lazily when it is on screen.
      */
-    public static void refresh(ResourceLocation dim, int rx, int rz) {
+    public static void refresh(ResourceLocation dim, int rx, int rz, long tiles) {
         Key k = new Key(dim, Bits.pack(rx, rz));
+        DIRTY_TILES.merge(k, tiles, (a, b) -> a | b);
         long now = System.currentTimeMillis();
         Long last = LAST_REFRESH.get(k);
         // Streaming sections would otherwise recompute a region every tick.
@@ -140,17 +150,21 @@ public final class RegionColours {
         synchronized (CACHE) {
             cached = CACHE.containsKey(k);
         }
-        if (cached) request(k);
+        if (cached) request(k, true);
         else bump(k);
     }
 
-    private static void request(Key k) {
-        BiFunction<ResourceLocation, Long, Result> c = computer;
+    /** @param refresh a DH update of a cached region: only its dirty tiles need reading */
+    private static void request(Key k, boolean refresh) {
+        Computer c = computer;
         if (c == null || !PENDING.add(k)) return;
         int generation = GENERATION.get();
         submit(() -> {
             try {
-                Result r = c.apply(k.dim(), k.region());
+                Long dirty = DIRTY_TILES.remove(k);
+                // Another compute already took these tiles.
+                if (refresh && dirty == null) return;
+                Result r = c.compute(k.dim(), k.region(), refresh ? dirty : 0);
                 if (generation != GENERATION.get()) {
                     // Settings changed mid-compute; ask again with the new ones.
                     Minecraft.getInstance().execute(() -> bump(k));
@@ -175,8 +189,15 @@ public final class RegionColours {
                 if (colours != null ? !(was && java.util.Arrays.equals(prev, colours)) : was) bump(k);
             } finally {
                 PENDING.remove(k);
+                // A refresh that came in during this compute was turned away by PENDING.
+                if (DIRTY_TILES.containsKey(k)) refreshNow(k);
             }
         });
+    }
+
+    /** Bumped when settings change; a canvas from an older generation must be repainted in full. */
+    public static int generation() {
+        return GENERATION.get();
     }
 
     public static int version(ResourceLocation dim, int rx, int rz) {
@@ -212,6 +233,7 @@ public final class RegionColours {
         RETRY_AT.keySet().removeIf(k -> k.dim().equals(dim));
         LAST_REFRESH.keySet().removeIf(k -> k.dim().equals(dim));
         DEFERRED.removeIf(k -> k.dim().equals(dim));
+        DIRTY_TILES.keySet().removeIf(k -> k.dim().equals(dim));
     }
 
     private static void bump(Key k) {

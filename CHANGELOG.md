@@ -6,6 +6,9 @@
   `<3.4` / `>=3.5`). 1.2.0 refused DH 3.4. Nothing else changed: every DH internal the mod reads is the same in 3.4.0
   (compiled and self-checked against it), and the shared terrain format is unchanged. DH 3.4 upgrades its world
   databases on first load; server and clients should run the same DH version for terrain sharing.
+- Faster map updates while Distant Horizons generates: a region only re-reads the DH sections that changed instead
+  of all of them, and the painting worker reuses its buffers instead of allocating ~6 MB per repaint. A DH update
+  that landed while its region was being painted is no longer dropped. Same pixels as before.
 
 ## 1.2.0
 

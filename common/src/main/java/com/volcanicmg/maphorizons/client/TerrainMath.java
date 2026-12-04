@@ -123,8 +123,11 @@ public final class TerrainMath {
      * @return blurred heights; cells with no data in their window keep their raw value
      */
     public static double[] blur(int[] h, int n, int r) {
-        double[] tmp = new double[n * n], out = new double[n * n];
-        int[] cnt = new int[n * n];
+        return blur(h, n, r, new double[n * n], new int[n * n], new double[n * n]);
+    }
+
+    /** {@link #blur(int[], int, int)} into caller-owned scratch arrays (each n*n); returns {@code out}. */
+    public static double[] blur(int[] h, int n, int r, double[] tmp, int[] cnt, double[] out) {
         for (int z = 0; z < n; z++) {
             double sum = 0;
             int c = 0;
