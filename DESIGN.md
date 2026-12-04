@@ -1,11 +1,29 @@
 # MapHorizons design
 
 Show Distant Horizons terrain on Xaero's World Map and Minimap, scoped to what your team has explored.
-NeoForge 1.21.1 (21.1.262), Java 21. modid `maphorizons`, package `com.volcanicmg.maphorizons`, MIT, author VolcanicMG.
+NeoForge 1.21.1 (21.1.262) and Fabric 1.21.1 (Loader 0.20.1, Fabric API 0.116.18), Java 21. modid `maphorizons`, package `com.volcanicmg.maphorizons`, MIT, author VolcanicMG.
 Sibling of MapColonies (`~/repos/colony-borders`): reuse its build, mixin gating, highlighter and sync patterns.
 
 Team scoping only controls what is painted on Xaero's maps. It is not a security boundary: DH still sends
 every client all LODs and shows them in the viewport.
+
+## Loader layout (v1.2)
+
+MultiLoader-Template style, no Architectury runtime: `common` compiles against vanilla Minecraft (ModDevGradle
+NeoForm mode) and holds everything loader-neutral; `neoforge` (ModDevGradle) and `fabric` (Loom, Mojang mappings)
+each compile the common sources into their own jar. Seams:
+
+- `Platform` (set first by each main entrypoint): mod-loaded checks and payload sends that only reach peers that
+  registered the type (`hasChannel` / `canSend`), so the channel stays optional both ways.
+- `Config.Option`: keys, comments, defaults and ranges defined once. NeoForge builds its ModConfigSpecs from them
+  (identical TOML, live reload) and binds each option to the spec value; Fabric reads `ConfigFile` (same keys,
+  clamped, rewritten on load) once at server start / client init, and the client screen saves it.
+- `TerrainMixinPlugin` is abstract; each loader's mixin json names its subclass (`LoadingModList` /
+  `FabricLoader`), since mixin plugins run before any entrypoint.
+- Events: entrypoints forward loader events to common static methods. Fabric has no `ChunkWatchEvent.Sent`, so
+  `PlayerChunkSenderMixin` injects at the tail of `PlayerChunkSender.sendChunk`, where NeoForge fires that event.
+- DH (universal jar) and FTB Teams compile in common; on Fabric the common sources compile against the Fabric Xaero,
+  FTB Teams and Architectury jars, which checks API parity at build time.
 
 ## Client: paint DH terrain with a Xaero highlighter (approach A)
 

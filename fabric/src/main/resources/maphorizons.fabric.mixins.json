@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.volcanicmg.maphorizons.fabric.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerChunkSenderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

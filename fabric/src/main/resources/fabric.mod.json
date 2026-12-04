@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "maphorizons",
+  "version": "${version}",
+  "name": "MapHorizons",
+  "description": "Fills Xaero's World Map and Minimap with Distant Horizons terrain and syncs your team's exploration, so you see land your teammates found without walking there. FTB Teams scoping, Nether support, Xaero-matched colours.",
+  "authors": ["VolcanicMG"],
+  "contact": {
+    "homepage": "https://github.com/VolcanicMG/MapHorizons",
+    "issues": "https://github.com/VolcanicMG/MapHorizons/issues"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.volcanicmg.maphorizons.fabric.MapHorizonsFabric"],
+    "client": ["com.volcanicmg.maphorizons.fabric.MapHorizonsFabricClient"]
+  },
+  "mixins": [
+    "maphorizons.mixins.json",
+    "maphorizons.fabric.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "1.21.1",
+    "java": ">=21"
+  },
+  "breaks": {
+    "distanthorizons": ["<3.3", ">=3.4"]
+  }
+}

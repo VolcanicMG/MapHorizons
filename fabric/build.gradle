@@ -1,0 +1,49 @@
+plugins {
+    id 'fabric-loom'
+}
+
+configurations {
+    commonJava { canBeResolved = true; canBeConsumed = false }
+    commonResources { canBeResolved = true; canBeConsumed = false }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    // Exact Fabric jars (gitignored libs/), remapped by Loom; xaerolib is nested in the Xaero jar.
+    modCompileOnly files(
+            '../libs/xaeroworldmap-fabric-1.21.1-1.47.0.jar',
+            '../libs/xaerolib-fabric-1.21.1-1.7.3.jar',
+            '../libs/ftb-teams-fabric-2101.1.11.jar',
+            '../libs/architectury-fabric-13.0.11.jar'
+    )
+    // Same universal jar as NeoForge; we only touch its loader-free core and API.
+    compileOnly files('../libs/DistantHorizons-3.3.1-1.21.1-fabric-neoforge.jar')
+    modLocalRuntime files('../libs/DistantHorizons-3.3.1-1.21.1-fabric-neoforge.jar')
+
+    commonJava project(path: ':common', configuration: 'commonJava')
+    commonResources project(path: ':common', configuration: 'commonResources')
+}
+
+tasks.named('compileJava', JavaCompile) {
+    dependsOn configurations.commonJava
+    source configurations.commonJava
+}
+tasks.named('processResources', ProcessResources) {
+    dependsOn configurations.commonResources
+    from configurations.commonResources
+    var props = [version: mod_version]
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
+}
+
+loom {
+    runs {
+        server {
+            programArg '--nogui'
+        }
+    }
+}

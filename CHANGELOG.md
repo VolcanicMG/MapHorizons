@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 — unreleased
+
+- Fabric 1.21.1 build (`maphorizons-fabric-1.2.0.jar`, needs Fabric API) alongside NeoForge
+  (`maphorizons-neoforge-1.2.0.jar`). Same features, FTB Teams scoping included. Fabric config files use the same keys
+  in `config/`; the server file is read at server start (no hot reload), client options have a simple settings screen
+  behind the MapHorizons… button in Xaero's settings.
+- NeoForge behaviour and config keys unchanged. The jar is renamed `maphorizons-1.1.0.jar` →
+  `maphorizons-neoforge-1.2.0.jar`: remove the old jar when updating, or the mod id loads twice.
+
 ## 1.1.0 — 2026-10-23
 
 - Terrain sharing: in multiplayer the client fetches Distant Horizons sections it may see but has not loaded itself

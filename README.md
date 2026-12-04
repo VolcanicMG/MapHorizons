@@ -2,7 +2,7 @@
 
 Repository: https://github.com/VolcanicMG/MapHorizons · Issues: https://github.com/VolcanicMG/MapHorizons/issues
 
-NeoForge 1.21.1 mod by VolcanicMG that paints [Distant Horizons](https://modrinth.com/mod/distanthorizons) terrain
+NeoForge and Fabric 1.21.1 mod by VolcanicMG that paints [Distant Horizons](https://modrinth.com/mod/distanthorizons) terrain
 onto Xaero's World Map, limited to what your team has explored. Chunks Xaero has never mapped get DH's colours;
 anything Xaero has really mapped always wins. Nothing is written into Xaero's save data.
 
@@ -11,10 +11,14 @@ textures.
 
 ## Install
 
-| Side | Requires | Optional |
-|---|---|---|
-| Server | NeoForge 21.1.262+ | FTB Teams (team scoping) |
-| Client | NeoForge 21.1.262+, Xaero's World Map, Distant Horizons 3.3.x | Xaero's Minimap |
+Use `maphorizons-neoforge-<version>.jar` on NeoForge and `maphorizons-fabric-<version>.jar` on Fabric.
+
+| Loader | Side | Requires | Optional |
+|---|---|---|---|
+| NeoForge | Server | NeoForge 21.1.262+ | FTB Teams (team scoping), Distant Horizons (terrain sharing) |
+| NeoForge | Client | NeoForge 21.1.262+, Xaero's World Map, Distant Horizons 3.3.x | Xaero's Minimap |
+| Fabric | Server | Fabric Loader 0.16+, Fabric API | FTB Teams (team scoping), Distant Horizons (terrain sharing) |
+| Fabric | Client | Fabric Loader 0.16+, Fabric API, Xaero's World Map, Distant Horizons 3.3.x | Xaero's Minimap |
 
 The network channel is optional both ways: a client with the mod can join a server without it, and the server only
 sends to clients that have it. A dedicated server never loads Xaero, Distant Horizons or client classes.
@@ -61,7 +65,10 @@ End and other dimensions without a ceiling paint the topmost block.
 
 ## Config
 
-Server (`<world>/serverconfig/maphorizons-server.toml`):
+Server: `config/maphorizons-server.toml` on both loaders. NeoForge reloads it live; Fabric reads it once at server
+start (restart to apply changes). On Fabric, out-of-range numbers are clamped and the file is rewritten with every
+key, like NeoForge does. On NeoForge a `<world>/serverconfig/maphorizons-server.toml`, if present, overrides
+`config/`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -73,7 +80,7 @@ Server (`<world>/serverconfig/maphorizons-server.toml`):
 | `shareKBps` | `512` | Sharing bandwidth per player, KB/s. |
 | `shareGlobalKBps` | `4096` | Sharing bandwidth for all players, KB/s. |
 
-Client (`config/maphorizons-client.toml`):
+Client (`config/maphorizons-client.toml`, both loaders):
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -100,8 +107,11 @@ surface blocks.
 
 ## Settings in game
 
-Mods > MapHorizons > Config, or the **MapHorizons…** button in a free corner of Xaero's World Map settings
-screen. Server settings are editable there in singleplayer. Client changes apply live.
+The **MapHorizons…** button in a free corner of Xaero's World Map settings screen, on both loaders. Client
+changes apply live.
+
+- NeoForge: also Mods > MapHorizons > Config; server settings are editable there in singleplayer.
+- Fabric: a simple screen for the client settings only; edit `config/maphorizons-server.toml` for the server.
 
 ## How it works
 
@@ -113,14 +123,24 @@ screen. Server settings are editable there in singleplayer. Client changes apply
 
 ## Build
 
+Modules (MultiLoader layout): `common` (vanilla Minecraft, all loader-neutral code), `neoforge` (ModDevGradle) and
+`fabric` (Fabric Loom, Mojang mappings). Each loader compiles the common sources into its own jar.
+
 ```sh
-mkdir -p libs   # copy the exact pack jars listed in build.gradle into libs/ (gitignored);
-                # xaerolib comes from META-INF/jarjar/ inside the Xaero jars
-JAVA_HOME=/path/to/jdk-21 ./gradlew build
+mkdir -p libs   # copy the exact jars listed in */build.gradle into libs/ (gitignored)
+./gradlew build # Gradle runs on Java 21 (gradle/gradle-daemon-jvm.properties)
 ```
 
-`build` also runs `selfCheck`, an assert-based check of the bitsets and terrain maths. The jar lands in
-`build/libs/maphorizons-1.0.0.jar`.
+`libs/` holds the NeoForge pack jars (Xaero's World Map 1.47.0, xaerolib 1.7.3 from the Xaero jar's
+`META-INF/jarjar/`, FTB Teams 2101.1.11, Architectury 13.0.11), the Fabric equivalents (Xaero's World Map
+`fabric-1.21.1-1.47.0` from Modrinth with xaerolib from its `META-INF/jars/`, `ftb-teams-fabric-2101.1.11` from
+maven.ftb.dev, `architectury-fabric-13.0.11` from maven.architectury.dev) and the universal Distant Horizons 3.3.1
+jar used by both.
+
+`build` also runs `selfCheck` (in `common`), an assert-based check of the bitsets, terrain maths and the Fabric
+config file. The jars land in `neoforge/build/libs/maphorizons-neoforge-<version>.jar` and
+`fabric/build/libs/maphorizons-fabric-<version>.jar`. Dev servers: `./gradlew :neoforge:runServer` or
+`:fabric:runServer` (the Fabric run includes Distant Horizons).
 
 ## License
 
