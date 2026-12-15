@@ -154,6 +154,9 @@ config file. The jars land in `neoforge/build/libs/maphorizons-neoforge-26.3-<ve
 `fabric/build/libs/maphorizons-fabric-26.3-<version>.jar`. Dev servers: `./gradlew :neoforge:runServer` or
 `:fabric:runServer` (the Fabric run includes Distant Horizons).
 
+In-game tests (headless World Map / Minimap A/B screenshots, crash repros, smoke runs on both loaders):
+[TESTING.md](TESTING.md).
+
 ## License
 
 MIT

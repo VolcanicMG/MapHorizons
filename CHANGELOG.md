@@ -1,11 +1,13 @@
 # Changelog
 
-## 1.3.0 for Minecraft 26.3
+## 1.3.1 for Minecraft 26.3
 
 - Minecraft 26.3 builds for NeoForge (26.3.0.119+) and Fabric (Loader 0.19.5+, Fabric API), built against Distant
   Horizons 3.4.1-26.3, Xaero's World Map 1.47.3 and Xaero's Minimap 26.6.3. Needs Java 25. Jars now carry the
-  Minecraft version: `maphorizons-neoforge-26.3-1.3.0.jar`, `maphorizons-fabric-26.3-1.3.0.jar`.
-- Same features and config keys as 1.3.0 on 1.21.1, except FTB Teams: it has no 26.x release yet, so these builds
+  Minecraft version: `maphorizons-neoforge-26.3-1.3.1.jar`, `maphorizons-fabric-26.3-1.3.1.jar`.
+- Includes the 1.3.1 fix for the Xaero's World Map crash (`"this.colorBuffer" is null` in
+  `LeafRegionTexture.uploadNonCache`, issue #1); Xaero 1.47.3 still has the same unguarded call.
+- Same features and config keys as 1.3.1 on 1.21.1, except FTB Teams: it has no 26.x release yet, so these builds
   ship without team scoping (open and full-atlas modes work; with FTB Teams installed anyway, the mod logs a warning
   and shares exploration openly). `teamScoped` has no effect until a build with FTB Teams support.
 - Exploration data moves to `data/maphorizons/explored.dat`; a 1.21.1 world's `data/maphorizons_explored.dat` is
@@ -13,6 +15,16 @@
   `maphorizons-server.toml`, but NeoForge 26.x reads per-world overrides from `<world>/syncedconfig/` instead of
   `<world>/serverconfig/`: move an existing override there (the mod logs a warning while the old one is present).
 - Map colours follow 26.3's tint sources the way Xaero does (water and other fluids tint through their fluid model).
+
+## 1.3.1
+
+- Fixed a crash in Xaero's World Map (`NullPointerException ... "this.colorBuffer" is null` in
+  `LeafRegionTexture.uploadNonCache`), seen in the Nether in singleplayer (issue #1). Xaero can drop a map tile's
+  colour buffer while the tile is still waiting to be uploaded; with MapHorizons painting that tile, the upload then
+  failed and took the game down. MapHorizons now lets that upload finish without the missing buffer. The underlying
+  Xaero bug is still there; this only stops it crashing. No config or behaviour changes.
+- Jar names now include the Minecraft version: `maphorizons-neoforge-1.21.1-1.3.1.jar` and
+  `maphorizons-fabric-1.21.1-1.3.1.jar`. Remove the old jar when updating, or the mod id loads twice.
 
 ## 1.3.0
 

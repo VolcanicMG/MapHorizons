@@ -1,0 +1,9 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="mhtestdriver"
+version="1"
+displayName="MapHorizons test driver (test-only)"
+description='''Scripted client driver for MapHorizons' headless test suite. Never ship.'''

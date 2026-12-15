@@ -1,0 +1,38 @@
+# Issue #1 repro: arm painted tiles in two phases into the bad state (colour buffer dropped, queued for upload) with the map open.
+open mhtest
+waitworld
+wait 100
+cmd gamerule doDaylightCycle false
+cmd time set 6000
+cmd weather clear
+cmd gamerule doWeatherCycle false
+cmd kill @e[type=!minecraft:player]
+cmd gamemode spectator @a
+cmd execute in minecraft:overworld run tp @a 100 120 0 0 90
+wait 900
+cmd kill @e[type=!minecraft:player]
+wait 40
+stats settled
+map 8
+wait 200
+shot repro_before_z8
+close
+map 2
+wait 200
+shot repro_before_z2
+# Phase 1: highlight-only tiles; the picture must not change.
+arm highlight
+wait 200
+shot repro_highlight_after_z2
+# Phase 2: explored tiles under the player; they turn into DH paint (their Xaero data was dropped).
+arm explored
+wait 200
+shot repro_after_z2
+close
+map 8
+wait 200
+shot repro_after_z8
+close
+stats after
+wait 100
+quit

@@ -1,0 +1,18 @@
+# Second launch: let Distant Horizons generate both dimensions (radius capped in DistantHorizons.toml).
+open mhtest
+waitworld
+wait 100
+cmd gamerule doDaylightCycle false
+cmd time set 6000
+cmd weather clear
+cmd gamerule doWeatherCycle false
+cmd gamemode spectator @a
+cmd execute in minecraft:overworld run tp @a 100 120 0 0 90
+wait 4000
+stats ow-pregen
+cmd execute in minecraft:the_nether run tp @a 0 64 0 0 90
+wait 4000
+stats ne-pregen
+cmd execute in minecraft:overworld run tp @a 100 120 0 0 90
+wait 200
+quit

@@ -1,0 +1,62 @@
+# Natural play smoke: walk the Overworld and move up and down in the Nether (cave layers change) with the minimap on.
+open mhtest
+waitworld
+wait 100
+cmd gamerule doDaylightCycle false
+cmd time set 6000
+cmd gamemode spectator @a
+cmd execute in minecraft:overworld run tp @a 100 120 0 0 90
+wait 160
+cmd execute in minecraft:overworld run tp @a 250 90 0 0 90
+wait 160
+cmd execute in minecraft:overworld run tp @a 250 70 150 0 90
+wait 160
+cmd execute in minecraft:overworld run tp @a 100 110 150 0 90
+wait 160
+cmd execute in minecraft:overworld run tp @a 0 100 -100 0 90
+wait 160
+map 1
+wait 100
+close
+stats ow-smoke
+cmd execute in minecraft:the_nether run tp @a 0 40 0 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a 0 96 0 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a 0 60 48 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a 48 104 48 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a 48 28 48 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a 0 72 -32 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a -32 110 -32 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a -32 36 0 0 90
+wait 80
+map 2
+wait 100
+close
+cmd execute in minecraft:the_nether run tp @a 0 40 0 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a 0 96 0 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a 0 60 48 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a 48 104 48 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a 48 28 48 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a 0 72 -32 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a -32 110 -32 0 90
+wait 80
+cmd execute in minecraft:the_nether run tp @a -32 36 0 0 90
+wait 80
+map 2
+wait 100
+close
+stats ne-smoke
+wait 100
+quit
