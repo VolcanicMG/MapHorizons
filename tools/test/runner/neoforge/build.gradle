@@ -1,0 +1,22 @@
+plugins {
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    version = v.neo_version
+    runs {
+        client {
+            client()
+            gameDirectory = gameDir
+            jvmArguments.addAll(clientJvmArgs)
+        }
+    }
+    mods {
+        mhtestdriver { sourceSet(sourceSets.main) }
+    }
+}
+
+// Runtime mods (Xaero, DH and the MapHorizons jar under test) are copied into <gameDir>/mods by run-suite.sh.
+dependencies {
+    compileOnly fileTree(depsDir) { include 'xaeroworldmap-*.jar', 'xaerolib-*.jar' }
+}

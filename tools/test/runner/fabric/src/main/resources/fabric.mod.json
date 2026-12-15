@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "mhtestdriver",
+  "version": "1",
+  "name": "MapHorizons test driver (test-only)",
+  "description": "Scripted client driver for MapHorizons' headless test suite. Never ship.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.volcanicmg.maphorizons.testdriver.fabric.FabricTestDriver"]
+  },
+  "depends": {
+    "fabricloader": "*",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,5 @@
+# World setup, first launch: creates the test world so every mod writes its default config.
+create mhtest 12345
+waitworld
+wait 200
+quit

@@ -1,0 +1,24 @@
+// Test-only driver mod for tools/test/run-suite.sh. One loader per build: -Ploader=neoforge|fabric -Pmc=<version>.
+pluginManagement {
+    def props = new Properties()
+    def mc = settings.providers.gradleProperty('mc').getOrElse('1.21.1')
+    new File(settings.rootDir, "../versions/${mc}.properties").withInputStream { props.load(it) }
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.neoforged.net/releases' }
+    }
+    plugins {
+        id 'net.neoforged.moddev' version props.moddev_plugin
+        id 'fabric-loom' version props.loom_plugin
+        id 'net.fabricmc.fabric-loom' version props.loom_plugin
+    }
+}
+
+rootProject.name = 'maphorizons-testdriver'
+def loader = providers.gradleProperty('loader').getOrElse('neoforge')
+include loader
+// Unobfuscated Minecraft (26.x): Fabric builds with Loom's no-remap plugin from fabric-unobf/, same sources.
+def vprops = new Properties()
+new File(settings.rootDir, "../versions/${providers.gradleProperty('mc').getOrElse('1.21.1')}.properties").withInputStream { vprops.load(it) }
+if (loader == 'fabric' && vprops.obfuscated == 'false') project(':fabric').projectDir = file('fabric-unobf')

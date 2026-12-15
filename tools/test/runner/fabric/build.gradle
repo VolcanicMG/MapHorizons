@@ -1,0 +1,23 @@
+plugins {
+    id 'fabric-loom'
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${v.mc}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${v.fabric_loader}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${v.fabric_api}"
+    modCompileOnly fileTree(depsDir) { include 'xaeroworldmap-*.jar' }
+    // Runtime mods (Xaero, DH and the MapHorizons jar under test) are copied into <gameDir>/mods by run-suite.sh;
+    // Fabric Loader remaps them at startup.
+}
+
+loom {
+    runs {
+        client {
+            // Loom resolves runDir against the project dir, so pass it relative.
+            runDir = projectDir.toPath().relativize(gameDir.toPath()).toString()
+            vmArgs(clientJvmArgs)
+        }
+    }
+}
