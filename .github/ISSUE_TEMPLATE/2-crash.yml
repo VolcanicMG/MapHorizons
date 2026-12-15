@@ -67,14 +67,30 @@ body:
     id: version
     attributes:
       label: MapHorizons version
-      placeholder: "1.1.0"
+      placeholder: "1.3.0"
+    validations:
+      required: true
+  - type: input
+    id: mc
+    attributes:
+      label: Minecraft version
+      placeholder: "1.21.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options:
+        - NeoForge
+        - Fabric
     validations:
       required: true
   - type: input
     id: versions
     attributes:
-      label: NeoForge, Distant Horizons and Xaero's World Map / Minimap versions
-      placeholder: "NeoForge 21.1.262, Distant Horizons 3.3.1, Xaero's World Map 1.47.0, Xaero's Minimap 26.6.0"
+      label: Loader, Distant Horizons and Xaero's World Map / Minimap versions
+      placeholder: "NeoForge 21.1.268 (or Fabric Loader 0.20.1), Distant Horizons 3.4.1, Xaero's World Map 1.47.0, Xaero's Minimap 26.6.0"
     validations:
       required: true
   - type: input
