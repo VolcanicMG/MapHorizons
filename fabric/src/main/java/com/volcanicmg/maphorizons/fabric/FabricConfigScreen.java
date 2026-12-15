@@ -84,8 +84,8 @@ final class FabricConfigScreen extends Screen {
         for (int i = 0; i < rows.size(); i++) {
             AbstractWidget w = rows.get(i);
             w.setY(TOP + i * ROW - scroll);
-            w.visible = w.getY() >= TOP && w.getY() + 20 <= bottom;
-            if (!w.visible && getFocused() == w) setFocused(null);
+            w.setVisible(w.getY() >= TOP && w.getY() + 20 <= bottom);
+            if (!w.isVisible() && getFocused() == w) setFocused(null);
         }
     }
 
@@ -110,18 +110,18 @@ final class FabricConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
         g.centeredText(font, fit(title, width - 10), width / 2, 12, 0xFFFFFFFF);
         for (int i = 0; i < rows.size(); i++)
-            if (rows.get(i).visible)
+            if (rows.get(i).isVisible())
                 g.text(font, fit(label(options.get(i)), W), width / 2 - 155, rows.get(i).getY() + 6, 0xFFFFFFFF);
     }
 
     // Cuts text to maxWidth with an ellipsis; the full label is in the row's tooltip.
     private Component fit(Component text, int maxWidth) {
         if (font.width(text) <= maxWidth) return text;
-        return Component.literal(font.substrByWidth(text, maxWidth - font.width("…")).getString() + "…");
+        return Component.literal(font.plainSubstrByWidth(text.getString(), maxWidth - font.width("…")) + "…");
     }
 
     @Override

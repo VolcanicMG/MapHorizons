@@ -30,7 +30,7 @@ configurations {
 // Exact jars from depsDir (outside the repo); compile-only so API drift fails the build.
 dependencies {
     compileOnly files(
-            "$depsDir/neoforge/xaeroworldmap-neoforge-${xaero_worldmap_version}.jar",
+            "$depsDir/neoforge/xaeroworldmap-neoforge-${xaero_worldmap_version_neoforge}.jar",
             // Bundled inside the Xaero jars (META-INF/jarjar).
             "$depsDir/neoforge/xaerolib-neoforge-${xaerolib_version}.jar",
             "$depsDir/neoforge/DistantHorizons-${dh_version}-fabric-neoforge.jar"

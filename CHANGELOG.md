@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 for Minecraft 26.4
+
+- Minecraft 26.4 builds for NeoForge (26.4.0.33-beta+; NeoForge has no stable 26.4 release yet) and Fabric (Fabric API
+  0.169.4+26.4), built against Distant Horizons 3.4.1-26.4, Xaero's World Map 1.47.5 (Fabric) / 1.47.6 (NeoForge)
+  and Xaero's Minimap 26.6.4 / 26.6.5. Jars: `maphorizons-neoforge-26.4-1.3.0.jar`, `maphorizons-fabric-26.4-1.3.0.jar`.
+- Same features, config keys and data files as the 26.3 build (FTB Teams still compiled out). Every Xaero and DH
+  hook is unchanged against these versions.
+
 ## 1.3.0 for Minecraft 26.3
 
 - Minecraft 26.3 builds for NeoForge (26.3.0.119+) and Fabric (Loader 0.19.5+, Fabric API), built against Distant

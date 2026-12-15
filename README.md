@@ -2,7 +2,7 @@
 
 Repository: https://github.com/VolcanicMG/MapHorizons · Issues: https://github.com/VolcanicMG/MapHorizons/issues
 
-NeoForge and Fabric mod for Minecraft 26.3 (this branch; 1.21.1 lives on its own branch) by VolcanicMG that paints [Distant Horizons](https://modrinth.com/mod/distanthorizons) terrain
+NeoForge and Fabric mod for Minecraft 26.4 (this branch; 26.3 and 1.21.1 live on their own branches) by VolcanicMG that paints [Distant Horizons](https://modrinth.com/mod/distanthorizons) terrain
 onto Xaero's World Map, limited to what your team has explored. Chunks Xaero has never mapped get DH's colours;
 anything Xaero has really mapped always wins. Nothing is written into Xaero's save data.
 
@@ -11,16 +11,16 @@ textures.
 
 ## Install
 
-Use `maphorizons-neoforge-26.3-<version>.jar` on NeoForge and `maphorizons-fabric-26.3-<version>.jar` on Fabric. Java 25.
+Use `maphorizons-neoforge-26.4-<version>.jar` on NeoForge and `maphorizons-fabric-26.4-<version>.jar` on Fabric. Java 25.
 
 | Loader | Side | Requires | Optional |
 |---|---|---|---|
-| NeoForge | Server | NeoForge 26.3.0.119+ | Distant Horizons (terrain sharing) |
-| NeoForge | Client | NeoForge 26.3.0.119+, Xaero's World Map, Distant Horizons 3.4.x | Xaero's Minimap |
+| NeoForge | Server | NeoForge 26.4.0.33-beta+ | Distant Horizons (terrain sharing) |
+| NeoForge | Client | NeoForge 26.4.0.33-beta+, Xaero's World Map, Distant Horizons 3.4.x | Xaero's Minimap |
 | Fabric | Server | Fabric Loader 0.19.5+, Fabric API | Distant Horizons (terrain sharing) |
 | Fabric | Client | Fabric Loader 0.19.5+, Fabric API, Xaero's World Map, Distant Horizons 3.4.x | Xaero's Minimap |
 
-FTB Teams has no 26.x release yet, so the 26.3 builds have no team mode (see Build to re-enable it).
+FTB Teams has no 26.x release yet, so the 26.x builds have no team mode (see Build to re-enable it).
 
 The network channel is optional both ways: a client with the mod can join a server without it, and the server only
 sends to clients that have it. A dedicated server never loads Xaero, Distant Horizons or client classes.
@@ -141,7 +141,7 @@ org.gradle.java.installations.paths=/path/to/jdk-25
 ```
 
 or per build with `-Porg.gradle.java.installations.paths=/path/to/jdk-25`. Dependency jars are not in the repo: they are read from `deps_dir`
-(default `~/mcdev/deps/26.3/<loader>/`): Distant Horizons, Xaero's World Map and Minimap from Modrinth, plus the
+(default `~/mcdev/deps/26.4/<loader>/`): Distant Horizons, Xaero's World Map and Minimap from Modrinth, plus the
 xaerolib extracted from the World Map jar (`META-INF/jars/` on Fabric, `META-INF/jarjar/` on NeoForge). The exact
 file names are the `*_version` properties in `gradle.properties`. `runClient`/`runServer` copy them into `run/mods`.
 
@@ -150,8 +150,8 @@ it by reflection through `MapHorizons.initFtbTeams()`. When FTB Teams ships for 
 into `deps_dir/<loader>/`, set `ftb_teams=true`, and fix whatever API drift `FtbTeamsCompat` then shows.
 
 `build` also runs `selfCheck` (in `common`), an assert-based check of the bitsets, terrain maths and the Fabric
-config file. The jars land in `neoforge/build/libs/maphorizons-neoforge-26.3-<version>.jar` and
-`fabric/build/libs/maphorizons-fabric-26.3-<version>.jar`. Dev servers: `./gradlew :neoforge:runServer` or
+config file. The jars land in `neoforge/build/libs/maphorizons-neoforge-26.4-<version>.jar` and
+`fabric/build/libs/maphorizons-fabric-26.4-<version>.jar`. Dev servers: `./gradlew :neoforge:runServer` or
 `:fabric:runServer` (the Fabric run includes Distant Horizons).
 
 ## License
