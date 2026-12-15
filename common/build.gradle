@@ -45,6 +45,8 @@ tasks.register('selfCheck', JavaExec) {
     jvmArgs '-ea'
     // Minecraft's logger writes logs/ into the working directory.
     workingDir = temporaryDir
+    // clean deletes temporaryDir after it was created at configuration time.
+    doFirst { temporaryDir.mkdirs() }
 }
 tasks.named('check') { dependsOn 'selfCheck' }
 // No JUnit tests; the self-check above is the test.
