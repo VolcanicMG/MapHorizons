@@ -1,22 +1,6 @@
-import net.fabricmc.loom.LoomGradleExtension
-import net.fabricmc.loom.configuration.providers.minecraft.library.LibraryProcessor
-import net.fabricmc.loom.configuration.providers.minecraft.library.LibraryProcessorManager
-import net.fabricmc.loom.configuration.providers.minecraft.library.processors.LWJGL3UpgradeLibraryProcessor
-
 plugins {
     id 'net.fabricmc.fabric-loom'
 }
-
-// ponytail: Loom 1.15.5 can't parse 26.4's LWJGL version "3.4.3-mojang" in its LWJGL3 upgrade check (fixed in
-// Loom 1.20, which needs Gradle 9.9). LWJGL 3.4 never needs that upgrade, so it answers DONT_APPLY. Drop with Loom 1.20.
-LoomGradleExtension.get(project).libraryProcessors.set(LibraryProcessorManager.DEFAULT_LIBRARY_PROCESSORS.collect { f ->
-    { platform, context ->
-        def p = f.apply(platform, context)
-        p instanceof LWJGL3UpgradeLibraryProcessor ? new LibraryProcessor(platform, context) {
-            LibraryProcessor.ApplicationResult getApplicationResult() { LibraryProcessor.ApplicationResult.DONT_APPLY }
-        } : p
-    } as LibraryProcessorManager.LibraryProcessorFactory
-})
 
 configurations {
     commonJava { canBeResolved = true; canBeConsumed = false }

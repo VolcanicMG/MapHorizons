@@ -130,7 +130,7 @@ Modules (MultiLoader layout): `common` (vanilla Minecraft, all loader-neutral co
 into its own jar.
 
 ```sh
-./gradlew build   # compiles with JDK 25; the Gradle daemon itself runs on 21 (gradle/gradle-daemon-jvm.properties)
+./gradlew build   # Gradle 9.9 + Loom 1.20; compiles and runs the Gradle daemon on JDK 25 (gradle/gradle-daemon-jvm.properties)
 ```
 
 Compiling needs a local JDK 25; Gradle never downloads one (`auto-download=false`, no toolchain resolver plugin).
