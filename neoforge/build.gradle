@@ -27,16 +27,15 @@ configurations {
     commonResources { canBeResolved = true; canBeConsumed = false }
 }
 
-// Exact pack jars (copied into the gitignored libs/ dir); compile-only so API drift fails the build.
+// Exact jars from depsDir (outside the repo); compile-only so API drift fails the build.
 dependencies {
     compileOnly files(
-            '../libs/xaeroworldmap-neoforge-1.21.1-1.47.0.jar',
+            "$depsDir/neoforge/xaeroworldmap-neoforge-${xaero_worldmap_version}.jar",
             // Bundled inside the Xaero jars (META-INF/jarjar).
-            '../libs/xaerolib-neoforge-1.21.1-1.7.3.jar',
-            '../libs/DistantHorizons-3.4.0-1.21.1-fabric-neoforge.jar',
-            '../libs/ftb-teams-neoforge-2101.1.11.jar',
-            '../libs/architectury-13.0.11-neoforge.jar'
+            "$depsDir/neoforge/xaerolib-neoforge-${xaerolib_version}.jar",
+            "$depsDir/neoforge/DistantHorizons-${dh_version}-fabric-neoforge.jar"
     )
+    if (ftbTeams) compileOnly fileTree(dir: "$depsDir/neoforge", include: ['ftb-teams-*.jar', 'architectury-*.jar'])
     commonJava project(path: ':common', configuration: 'commonJava')
     commonResources project(path: ':common', configuration: 'commonResources')
 }
@@ -68,3 +67,15 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
 }
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
+
+// Dev runs load the dependency mods from run/mods, as in a real instance; xaerolib comes nested in Xaero's jars.
+var syncRunMods = tasks.register('syncRunMods', Sync) {
+    from(fileTree("$depsDir/neoforge")) { exclude 'xaerolib-*' }
+    into layout.projectDirectory.dir('run/mods')
+    // Only the managed DH/Xaero jars are replaced; hand-added mods stay.
+    preserve {
+        include '**'
+        exclude 'DistantHorizons-*.jar', 'xaero*.jar'
+    }
+}
+tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach { dependsOn syncRunMods }

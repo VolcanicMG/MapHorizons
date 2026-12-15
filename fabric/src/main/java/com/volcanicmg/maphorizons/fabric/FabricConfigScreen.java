@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -53,8 +53,8 @@ final class FabricConfigScreen extends Screen {
                 List<String> choices = o.def instanceof Enum<?> e
                         ? Arrays.stream(e.getDeclaringClass().getEnumConstants()).map(Enum::name).toList()
                         : List.of("true", "false");
-                CycleButton<String> b = CycleButton.builder(Component::literal).withValues(choices)
-                        .withInitialValue(String.valueOf(o.get())).displayOnlyValue()
+                CycleButton<String> b = CycleButton.builder(Component::literal, String.valueOf(o.get()))
+                        .withValues(choices).displayOnlyValue()
                         .create(width / 2 + 5, TOP, W, 20, label(o));
                 values.add(b::getValue);
                 w = b;
@@ -64,7 +64,9 @@ final class FabricConfigScreen extends Screen {
                 values.add(box::getValue);
                 w = box;
             }
-            if (o.comment.length > 0) w.setTooltip(Tooltip.create(Component.literal(String.join("\n", o.comment))));
+            // Full label first: the drawn label may be cut to fit its column.
+            String tip = label(o).getString() + (o.comment.length > 0 ? "\n" + String.join("\n", o.comment) : "");
+            w.setTooltip(Tooltip.create(Component.literal(tip)));
             options.add(o);
             rows.add(addRenderableWidget(w));
         }
@@ -108,16 +110,22 @@ final class FabricConfigScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        g.drawCenteredString(font, title, width / 2, 12, 0xFFFFFF);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        g.centeredText(font, fit(title, width - 10), width / 2, 12, 0xFFFFFFFF);
         for (int i = 0; i < rows.size(); i++)
             if (rows.get(i).visible)
-                g.drawString(font, label(options.get(i)), width / 2 - 155, rows.get(i).getY() + 6, 0xFFFFFF);
+                g.text(font, fit(label(options.get(i)), W), width / 2 - 155, rows.get(i).getY() + 6, 0xFFFFFFFF);
+    }
+
+    // Cuts text to maxWidth with an ellipsis; the full label is in the row's tooltip.
+    private Component fit(Component text, int maxWidth) {
+        if (font.width(text) <= maxWidth) return text;
+        return Component.literal(font.substrByWidth(text, maxWidth - font.width("…")).getString() + "…");
     }
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 }

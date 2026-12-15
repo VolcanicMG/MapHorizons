@@ -12,6 +12,7 @@ import com.volcanicmg.maphorizons.client.xaero.XaeroHashes;
 import com.volcanicmg.maphorizons.client.xaero.XaeroSettingsScreen;
 import com.volcanicmg.maphorizons.net.ExploredPayload;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -20,9 +21,9 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -68,8 +69,8 @@ public final class MapHorizonsNeoForgeClient {
         });
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingIn.class, e -> XaeroColours.resetFailure());
         // Resource packs change texture colours.
-        modBus.addListener(RegisterClientReloadListenersEvent.class, e -> e.registerReloadListener(
-                (ResourceManagerReloadListener) rm -> {
+        modBus.addListener(AddClientReloadListenersEvent.class, e -> e.addListener(
+                Identifier.fromNamespaceAndPath(MapHorizons.MODID, "colours"), (ResourceManagerReloadListener) rm -> {
                     XaeroColours.clear();
                     RegionColours.clearAll();
                 }));

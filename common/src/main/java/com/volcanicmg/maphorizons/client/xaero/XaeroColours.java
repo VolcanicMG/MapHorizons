@@ -10,14 +10,16 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
@@ -112,8 +114,12 @@ public final class XaeroColours {
         int rgb = utils.getBlockTextureColor(k.state(), true, mc.level, BuiltInRegistries.BLOCK, BlockPos.ZERO) & 0xFFFFFF;
         int tintIndex = utils.getBlockTintIndex(k.state());
         if (tintIndex >= 0 && k.biome() != null) {
-            int tint = mc.getBlockColors().getColor(k.state(), new BiomeTint(k.state(), k.biome().value()),
-                    BlockPos.ZERO, tintIndex);
+            // Same source choice as Xaero's BlockTintProvider: fluids tint through their fluid model.
+            BlockTintSource src = k.state().getBlock() instanceof LiquidBlock
+                    ? k.state().getFluidState().isEmpty() ? null
+                    : mc.getModelManager().getFluidStateModelSet().get(k.state().getFluidState()).tintSource()
+                    : mc.getBlockColors().getTintSource(k.state(), tintIndex);
+            int tint = src == null ? -1 : src.colorInWorld(k.state(), new BiomeTint(k.state(), k.biome().value()), BlockPos.ZERO);
             if (tint != -1) rgb = TerrainMath.tint(rgb, tint);
         }
         return rgb;
@@ -127,8 +133,8 @@ public final class XaeroColours {
         }
 
         @Override
-        public float getShade(Direction direction, boolean shade) {
-            return 1f;
+        public CardinalLighting cardinalLighting() {
+            return CardinalLighting.DEFAULT;
         }
 
         @Override
@@ -157,7 +163,7 @@ public final class XaeroColours {
         }
 
         @Override
-        public int getMinBuildHeight() {
+        public int getMinY() {
             return -64;
         }
     }

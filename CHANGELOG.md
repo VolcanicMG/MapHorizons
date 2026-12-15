@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0 for Minecraft 26.3
+
+- Minecraft 26.3 builds for NeoForge (26.3.0.119+) and Fabric (Loader 0.19.5+, Fabric API), built against Distant
+  Horizons 3.4.1-26.3, Xaero's World Map 1.47.3 and Xaero's Minimap 26.6.3. Needs Java 25. Jars now carry the
+  Minecraft version: `maphorizons-neoforge-26.3-1.3.0.jar`, `maphorizons-fabric-26.3-1.3.0.jar`.
+- Same features and config keys as 1.3.0 on 1.21.1, except FTB Teams: it has no 26.x release yet, so these builds
+  ship without team scoping (open and full-atlas modes work; with FTB Teams installed anyway, the mod logs a warning
+  and shares exploration openly). `teamScoped` has no effect until a build with FTB Teams support.
+- Exploration data moves to `data/maphorizons/explored.dat`; a 1.21.1 world's `data/maphorizons_explored.dat` is
+  moved there on first start, so upgraded worlds keep their exploration. NeoForge keeps the server config file name
+  `maphorizons-server.toml`, but NeoForge 26.x reads per-world overrides from `<world>/syncedconfig/` instead of
+  `<world>/serverconfig/`: move an existing override there (the mod logs a warning while the old one is present).
+- Map colours follow 26.3's tint sources the way Xaero does (water and other fluids tint through their fluid model).
+
 ## 1.3.0
 
 - Distant Horizons 3.4: built against DH 3.4.0 and now requires DH 3.4.x (NeoForge `[3.4,3.5)`, Fabric breaks

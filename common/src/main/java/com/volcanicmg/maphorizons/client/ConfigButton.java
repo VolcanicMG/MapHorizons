@@ -29,7 +29,7 @@ public final class ConfigButton {
             if (overlaps(existing, c[0], c[1])) continue;
             add.accept(Button.builder(Component.translatable("maphorizons.config.button"), b -> {
                 Screen s = config.apply(parent);
-                if (s != null) Minecraft.getInstance().setScreen(s);
+                if (s != null) Minecraft.getInstance().gui.setScreen(s);
             }).bounds(c[0], c[1], W, H).build());
             return;
         }

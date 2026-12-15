@@ -26,7 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,7 +46,7 @@ public final class ShareServer {
 
     private static final class Queue {
         final ArrayDeque<Long> positions = new ArrayDeque<>();
-        ResourceLocation dim;
+        Identifier dim;
         TokenBucket bucket;
         boolean inFlight;
     }
@@ -99,7 +99,7 @@ public final class ShareServer {
             q.dim = req.dim();
         }
         if (q.positions.size() + req.positions().length > MAX_QUEUE) return;
-        ExploredData data = ExploredData.get(player.server);
+        ExploredData data = ExploredData.get(player.level().getServer());
         Set<UUID> sources = ExploredSync.sourcesFor(player);
         List<SectionDataPayload.Section> refused = new ArrayList<>();
         for (long pos : req.positions()) {
@@ -111,7 +111,7 @@ public final class ShareServer {
     }
 
     /** Same rule the client applies: some source explored at least one chunk of the 64x64 section. */
-    static boolean explored(ExploredData data, Iterable<UUID> sources, ResourceLocation dim, long pos) {
+    static boolean explored(ExploredData data, Iterable<UUID> sources, Identifier dim, long pos) {
         int tx = DhSectionPos.getX(pos), tz = DhSectionPos.getZ(pos);
         long key = Bits.tileRegionKey(tx, tz);
         for (UUID s : sources) {
@@ -144,7 +144,7 @@ public final class ShareServer {
             long[] batch = new long[Math.min(BATCH, q.positions.size())];
             for (int i = 0; i < batch.length; i++) batch[i] = q.positions.poll();
             q.inFlight = true;
-            ResourceLocation dim = q.dim;
+            Identifier dim = q.dim;
             UUID id = e.getKey();
             WORKER.execute(() -> {
                 List<Read> reads = read(dim, batch);
@@ -154,7 +154,7 @@ public final class ShareServer {
     }
 
     // Worker: stored, already compressed DTOs, re-encoded in DH's network format.
-    private static List<Read> read(ResourceLocation dim, long[] positions) {
+    private static List<Read> read(Identifier dim, long[] positions) {
         List<Read> out = new ArrayList<>(positions.length);
         try {
             IDhLevel level = levelFor(dim);
@@ -183,17 +183,17 @@ public final class ShareServer {
         return out;
     }
 
-    private static IDhLevel levelFor(ResourceLocation dim) {
+    private static IDhLevel levelFor(Identifier dim) {
         AbstractDhWorld world = SharedApi.getAbstractDhWorld();
         if (world == null) return null;
         for (IDhLevel l : world.getAllLoadedLevels())
             if (l.getLevelWrapper() != null && l.getLevelWrapper().getWrappedMcObject() instanceof ServerLevel sl
-                    && sl.dimension().location().equals(dim)) return l;
+                    && sl.dimension().identifier().equals(dim)) return l;
         return null;
     }
 
     // Server thread: split under the packet cap, send, charge the rate limiters.
-    private static void deliver(MinecraftServer server, UUID id, ResourceLocation dim, List<Read> reads) {
+    private static void deliver(MinecraftServer server, UUID id, Identifier dim, List<Read> reads) {
         Queue q = QUEUES.get(id);
         if (q != null) q.inFlight = false;
         ServerPlayer player = server.getPlayerList().getPlayer(id);

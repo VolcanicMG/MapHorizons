@@ -11,7 +11,7 @@ import com.volcanicmg.maphorizons.client.dh.DhSource;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 import xaero.map.highlight.ChunkHighlighter;
@@ -43,13 +43,13 @@ public final class TerrainHighlighter extends ChunkHighlighter {
 
     @Override
     public int calculateRegionHash(ResourceKey<Level> dim, int rx, int rz) {
-        return on() ? RegionColours.version(dim.location(), rx, rz) : 0;
+        return on() ? RegionColours.version(dim.identifier(), rx, rz) : 0;
     }
 
     @Override
     public boolean regionHasHighlights(ResourceKey<Level> dim, int rx, int rz) {
         try {
-            ResourceLocation d = dim.location();
+            Identifier d = dim.identifier();
             if (!on()) return false;
             Diagnostics.REGION_QUERIES.incrementAndGet();
             boolean sharing = ShareFetch.enabled();
@@ -74,7 +74,7 @@ public final class TerrainHighlighter extends ChunkHighlighter {
     @Override
     public boolean chunkIsHighlit(ResourceKey<Level> dim, int cx, int cz) {
         try {
-            ResourceLocation d = dim.location();
+            Identifier d = dim.identifier();
             return on() && DhSource.hasChunk(d, cx, cz) && ExploredClient.allowed(d, cx, cz);
         } catch (RuntimeException | LinkageError e) {
             fail(e);
@@ -85,7 +85,7 @@ public final class TerrainHighlighter extends ChunkHighlighter {
     @Override
     public int[] getChunkHighlitColor(ResourceKey<Level> dim, int cx, int cz) {
         try {
-            ResourceLocation d = dim.location();
+            Identifier d = dim.identifier();
             Diagnostics.CHUNK_COLOUR_CALLS.incrementAndGet();
             if (!chunkIsHighlit(dim, cx, cz)) return null;
             LeafRegionTexture tex = LeafTextures.CURRENT.get();

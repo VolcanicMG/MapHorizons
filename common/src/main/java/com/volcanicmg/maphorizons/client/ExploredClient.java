@@ -7,7 +7,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Which chunks this client may paint, from the server's explored sets. Payloads apply on the main thread
@@ -17,8 +17,8 @@ import net.minecraft.resources.ResourceLocation;
 public final class ExploredClient {
     /** {@code owner}: the connection this state came from, so a new server never inherits it. */
     private record State(Object owner, boolean serverPresent, boolean unrestricted, boolean paintUnexplored,
-                         int shareProtocol, Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>> mine,
-                         Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>> anyone) {
+                         int shareProtocol, Map<Identifier, Long2ObjectOpenHashMap<long[]>> mine,
+                         Map<Identifier, Long2ObjectOpenHashMap<long[]>> anyone) {
         static final State NONE = new State(null, false, false, false, 0, Map.of(), Map.of());
     }
 
@@ -54,8 +54,8 @@ public final class ExploredClient {
 
     public static void apply(ExploredPayload p) {
         State s = state;
-        Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>> mine = p.full() ? new HashMap<>() : copy(s.mine());
-        Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>> anyone = p.full() ? new HashMap<>() : copy(s.anyone());
+        Map<Identifier, Long2ObjectOpenHashMap<long[]>> mine = p.full() ? new HashMap<>() : copy(s.mine());
+        Map<Identifier, Long2ObjectOpenHashMap<long[]>> anyone = p.full() ? new HashMap<>() : copy(s.anyone());
         put(mine, p.mine());
         put(anyone, p.anyone());
         state = new State(Minecraft.getInstance().getConnection(), true, p.unrestricted(), p.paintUnexplored(),
@@ -77,14 +77,14 @@ public final class ExploredClient {
                     RegionColours.permissionsChanged(r.dim(), Bits.unpackX(key), Bits.unpackZ(key));
     }
 
-    private static Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>> copy(
-            Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>> src) {
-        Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>> out = new HashMap<>();
+    private static Map<Identifier, Long2ObjectOpenHashMap<long[]>> copy(
+            Map<Identifier, Long2ObjectOpenHashMap<long[]>> src) {
+        Map<Identifier, Long2ObjectOpenHashMap<long[]>> out = new HashMap<>();
         src.forEach((k, v) -> out.put(k, new Long2ObjectOpenHashMap<>(v)));
         return out;
     }
 
-    private static void put(Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>> into,
+    private static void put(Map<Identifier, Long2ObjectOpenHashMap<long[]>> into,
                             java.util.List<ExploredPayload.Regions> regions) {
         for (ExploredPayload.Regions r : regions) {
             Long2ObjectOpenHashMap<long[]> m = into.computeIfAbsent(r.dim(), k -> new Long2ObjectOpenHashMap<>());
@@ -94,7 +94,7 @@ public final class ExploredClient {
     }
 
     /** Any thread. */
-    public static boolean allowed(ResourceLocation dim, int cx, int cz) {
+    public static boolean allowed(Identifier dim, int cx, int cz) {
         State s = state;
         if (!s.serverPresent()) return Config.PAINT_WITHOUT_SERVER.get();
         if (s.unrestricted()) return true;
@@ -112,27 +112,27 @@ public final class ExploredClient {
      * Any thread: may this client fetch the server's DH data for this chunk. Mirrors the server's check: team
      * mode = the team's exploration ({@code mine}); otherwise anything anyone explored.
      */
-    public static boolean fetchable(ResourceLocation dim, int cx, int cz) {
+    public static boolean fetchable(Identifier dim, int cx, int cz) {
         State s = state;
         long key = Bits.regionKey(cx, cz);
         return Bits.get(region(s.unrestricted() ? s.anyone() : s.mine(), dim, key), cx, cz);
     }
 
     /** Any thread: fetchable bits for a whole region, or null. */
-    public static long[] fetchableRegion(ResourceLocation dim, int rx, int rz) {
+    public static long[] fetchableRegion(Identifier dim, int rx, int rz) {
         State s = state;
         return region(s.unrestricted() ? s.anyone() : s.mine(), dim, Bits.pack(rx, rz));
     }
 
     /** Any thread: could any chunk of this region be allowed. */
-    public static boolean anyAllowed(ResourceLocation dim, int rx, int rz) {
+    public static boolean anyAllowed(Identifier dim, int rx, int rz) {
         State s = state;
         if (!s.serverPresent()) return Config.PAINT_WITHOUT_SERVER.get();
         if (s.unrestricted() || s.paintUnexplored()) return true;
         return Bits.any(region(s.mine(), dim, Bits.pack(rx, rz)));
     }
 
-    private static long[] region(Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>> m, ResourceLocation dim,
+    private static long[] region(Map<Identifier, Long2ObjectOpenHashMap<long[]>> m, Identifier dim,
                                  long key) {
         Long2ObjectOpenHashMap<long[]> r = m.get(dim);
         return r == null ? null : r.get(key);

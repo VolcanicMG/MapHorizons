@@ -10,7 +10,7 @@ displayName="${mod_name}"
 authors="VolcanicMG"
 displayURL="https://github.com/VolcanicMG/MapHorizons"
 description='''
-Fills Xaero's World Map and Minimap with Distant Horizons terrain and syncs your team's exploration, so you see land your teammates found without walking there. FTB Teams scoping, Nether support, Xaero-matched colours.
+Fills Xaero's World Map and Minimap with Distant Horizons terrain and syncs exploration between players, so you see land others found without walking there. Nether support, Xaero-matched colours. FTB Teams team scoping needs a build with FTB Teams support.
 '''
 
 [[mixins]]

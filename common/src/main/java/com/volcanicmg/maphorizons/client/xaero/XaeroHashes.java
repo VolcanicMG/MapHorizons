@@ -3,7 +3,7 @@ package com.volcanicmg.maphorizons.client.xaero;
 import com.volcanicmg.maphorizons.client.RegionColours;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import xaero.map.MapProcessor;
 import xaero.map.WorldMapSession;
 import xaero.map.world.MapDimension;
@@ -18,7 +18,7 @@ public final class XaeroHashes implements RegionColours.HashClearer {
     }
 
     @Override
-    public void region(ResourceLocation dim, int rx, int rz) {
+    public void region(Identifier dim, int rx, int rz) {
         MapWorld world = world();
         MapDimension d = world == null ? null : world.getDimension(ResourceKey.create(Registries.DIMENSION, dim));
         if (d != null && d.getHighlightHandler() != null) d.getHighlightHandler().clearCachedHash(rx, rz);

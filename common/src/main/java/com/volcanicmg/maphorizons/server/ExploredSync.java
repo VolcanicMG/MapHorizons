@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,7 +37,7 @@ public final class ExploredSync {
     /** Set by {@link FtbTeamsCompat}: players whose exploration a viewer draws from; null = no team scoping. */
     static Function<ServerPlayer, Set<UUID>> teamSources;
 
-    private static final Map<UUID, Map<ResourceLocation, LongOpenHashSet>> CHANGED = new HashMap<>();
+    private static final Map<UUID, Map<Identifier, LongOpenHashSet>> CHANGED = new HashMap<>();
     private static final Set<UUID> NEEDS_FULL = new HashSet<>();
     private static volatile boolean resyncAll;
     private static int ticks;
@@ -49,9 +49,9 @@ public final class ExploredSync {
     /** Server thread: a chunk was sent to a player (NeoForge ChunkWatchEvent.Sent; Fabric PlayerChunkSender mixin). */
     public static void onChunkSent(ServerPlayer p, ServerLevel level, ChunkPos pos) {
         // Player and dimension come from the send, not the player's position (they differ mid-teleport).
-        ResourceLocation dim = level.dimension().location();
-        int cx = pos.x, cz = pos.z;
-        if (ExploredData.get(p.server).mark(p.getUUID(), dim, cx, cz))
+        Identifier dim = level.dimension().identifier();
+        int cx = pos.x(), cz = pos.z();
+        if (ExploredData.get(p.level().getServer()).mark(p.getUUID(), dim, cx, cz))
             CHANGED.computeIfAbsent(p.getUUID(), k -> new HashMap<>())
                     .computeIfAbsent(dim, k -> new LongOpenHashSet()).add(Bits.regionKey(cx, cz));
     }
@@ -130,15 +130,15 @@ public final class ExploredSync {
 
     /** OR of the sources' bitsets, for all their regions (full) or only regions changed this interval. */
     private static List<ExploredPayload.Regions> collect(ExploredData data, Collection<UUID> sources, boolean full) {
-        Map<ResourceLocation, LongOpenHashSet> keys = new HashMap<>();
+        Map<Identifier, LongOpenHashSet> keys = new HashMap<>();
         for (UUID s : sources) {
             if (full) {
-                for (ResourceLocation dim : data.dimensions()) {
+                for (Identifier dim : data.dimensions()) {
                     Long2ObjectOpenHashMap<long[]> r = data.regions(s, dim);
                     if (r != null) keys.computeIfAbsent(dim, k -> new LongOpenHashSet()).addAll(r.keySet());
                 }
             } else {
-                Map<ResourceLocation, LongOpenHashSet> changed = CHANGED.get(s);
+                Map<Identifier, LongOpenHashSet> changed = CHANGED.get(s);
                 if (changed != null)
                     changed.forEach((dim, set) -> keys.computeIfAbsent(dim, k -> new LongOpenHashSet()).addAll(set));
             }

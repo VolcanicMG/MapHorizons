@@ -16,7 +16,6 @@ public final class FtbTeamsCompat {
     }
 
     public static void init() {
-        ExploredSync.teamSources = FtbTeamsCompat::sources;
         // Login after FTB has the player's team; plain PlayerLoggedInEvent can race it.
         TeamEvent.PLAYER_LOGGED_IN.register(e -> ExploredSync.requestFull(e.getPlayer().getUUID()));
         // Team events are rare; resyncing everyone online is simpler than tracking old and new teams.
@@ -26,6 +25,8 @@ public final class FtbTeamsCompat {
         TeamEvent.ADD_ALLY.register(e -> ExploredSync.requestFullForAll());
         TeamEvent.REMOVE_ALLY.register(e -> ExploredSync.requestFullForAll());
         TeamEvent.DELETED.register(e -> ExploredSync.requestFullForAll());
+        // Last: team scoping only turns on once every listener is in place.
+        ExploredSync.teamSources = FtbTeamsCompat::sources;
     }
 
     /** Team members (a solo player is their own player team), plus allies when enabled. */
@@ -37,7 +38,7 @@ public final class FtbTeamsCompat {
         if (team.isEmpty()) return out;
         out.addAll(team.get().getMembers());
         if (Config.SHARE_WITH_ALLIES.get())
-            for (UUID p : ExploredData.get(viewer.server).players())
+            for (UUID p : ExploredData.get(viewer.level().getServer()).players())
                 if (team.get().getRankForPlayer(p).isAllyOrBetter()) out.add(p);
         return out;
     }

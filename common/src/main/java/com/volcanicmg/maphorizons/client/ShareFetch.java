@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Pulls DH leaf sections the server shares (sections this client may see but its own DH has no data for).
@@ -27,7 +27,7 @@ public final class ShareFetch {
     private static final long RESCAN_MS = 30_000;
     private static final int TILES = 8;
 
-    private record Noted(ResourceLocation dim, long region) {
+    private record Noted(Identifier dim, long region) {
     }
 
     private static final Set<Noted> NOTED = ConcurrentHashMap.newKeySet();
@@ -42,7 +42,7 @@ public final class ShareFetch {
     // PENDING sorted nearest first; rebuilt only when scans add sections.
     private static final LongArrayList ORDER = new LongArrayList();
     private static boolean orderDirty;
-    private static ResourceLocation dim;
+    private static Identifier dim;
     private static long nextRescan;
 
     private ShareFetch() {
@@ -58,7 +58,7 @@ public final class ShareFetch {
     }
 
     /** Any thread (Xaero's): a region is on screen; its missing sections may be fetched. */
-    public static void note(ResourceLocation d, int rx, int rz) {
+    public static void note(Identifier d, int rx, int rz) {
         NOTED.add(new Noted(d, Bits.pack(rx, rz)));
     }
 
@@ -77,7 +77,7 @@ public final class ShareFetch {
 
     /** Main thread, every client tick. */
     public static void tick() {
-        ResourceLocation current = DhSource.attachedDimension();
+        Identifier current = DhSource.attachedDimension();
         if (current == null || !enabled()) return;
         if (!current.equals(dim)) {
             reset();

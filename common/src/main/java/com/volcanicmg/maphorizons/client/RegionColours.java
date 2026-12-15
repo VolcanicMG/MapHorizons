@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 
 /**
@@ -22,7 +22,7 @@ public final class RegionColours {
     private static final Logger LOG = LogUtils.getLogger();
     public static final int SIZE = 512;
 
-    private record Key(ResourceLocation dim, long region) {
+    private record Key(Identifier dim, long region) {
     }
 
     /**
@@ -43,7 +43,7 @@ public final class RegionColours {
          * @param dirtyTiles 64x64-block tiles (bit {@code tz%8*8 + tx%8}) changed since this region's last compute;
          *                   0 = recompute everything
          */
-        Result compute(ResourceLocation dim, long region, long dirtyTiles);
+        Result compute(Identifier dim, long region, long dirtyTiles);
     }
 
     private static volatile Computer computer;
@@ -51,7 +51,7 @@ public final class RegionColours {
 
     /** Clears Xaero's cached region hashes so changed regions re-render. Main thread only. */
     public interface HashClearer {
-        void region(ResourceLocation dim, int rx, int rz);
+        void region(Identifier dim, int rx, int rz);
 
         void all();
     }
@@ -99,7 +99,7 @@ public final class RegionColours {
     }
 
     /** Render thread safe: cached colours, or null after queueing a compute. */
-    public static int[] get(ResourceLocation dim, int rx, int rz) {
+    public static int[] get(Identifier dim, int rx, int rz) {
         Key k = new Key(dim, Bits.pack(rx, rz));
         int[] hit;
         synchronized (CACHE) {
@@ -117,7 +117,7 @@ public final class RegionColours {
      * DH data changed: recompute in the background (old colours stay until then) if the region is cached;
      * otherwise just bump the version so Xaero asks for it lazily when it is on screen.
      */
-    public static void refresh(ResourceLocation dim, int rx, int rz, long tiles) {
+    public static void refresh(Identifier dim, int rx, int rz, long tiles) {
         Key k = new Key(dim, Bits.pack(rx, rz));
         DIRTY_TILES.merge(k, tiles, (a, b) -> a | b);
         long now = System.currentTimeMillis();
@@ -200,12 +200,12 @@ public final class RegionColours {
         return GENERATION.get();
     }
 
-    public static int version(ResourceLocation dim, int rx, int rz) {
+    public static int version(Identifier dim, int rx, int rz) {
         return VERSIONS.getOrDefault(new Key(dim, Bits.pack(rx, rz)), 0) * 31 + epoch;
     }
 
     /** Main thread: a region's allowed mask changed. */
-    public static void permissionsChanged(ResourceLocation dim, int rx, int rz) {
+    public static void permissionsChanged(Identifier dim, int rx, int rz) {
         bump(new Key(dim, Bits.pack(rx, rz)));
     }
 
@@ -226,7 +226,7 @@ public final class RegionColours {
     }
 
     /** Drops one dimension's colours, e.g. when DH unloads it. */
-    public static void dropDimension(ResourceLocation dim) {
+    public static void dropDimension(Identifier dim) {
         synchronized (CACHE) {
             CACHE.keySet().removeIf(k -> k.dim().equals(dim));
         }

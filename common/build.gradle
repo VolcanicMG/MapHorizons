@@ -16,16 +16,15 @@ repositories {
     }
 }
 
-// Exact pack jars (gitignored libs/); compile-only so API drift fails the build. Loaders compile against their own.
+// Exact jars from depsDir (outside the repo); compile-only so API drift fails the build. Loaders compile against their own.
 dependencies {
-    compileOnly 'net.fabricmc:sponge-mixin:0.16.4+mixin.0.8.7'
+    compileOnly 'net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7'
     compileOnly files(
-            '../libs/xaeroworldmap-neoforge-1.21.1-1.47.0.jar',
-            '../libs/xaerolib-neoforge-1.21.1-1.7.3.jar',
-            '../libs/DistantHorizons-3.4.0-1.21.1-fabric-neoforge.jar',
-            '../libs/ftb-teams-neoforge-2101.1.11.jar',
-            '../libs/architectury-13.0.11-neoforge.jar'
+            "$depsDir/neoforge/xaeroworldmap-neoforge-${xaero_worldmap_version}.jar",
+            "$depsDir/neoforge/xaerolib-neoforge-${xaerolib_version}.jar",
+            "$depsDir/neoforge/DistantHorizons-${dh_version}-fabric-neoforge.jar"
     )
+    if (ftbTeams) compileOnly fileTree(dir: "$depsDir/neoforge", include: ['ftb-teams-*.jar', 'architectury-*.jar'])
 }
 
 // Loaders compile these sources and resources themselves (MultiLoader-Template style).
@@ -45,6 +44,8 @@ tasks.register('selfCheck', JavaExec) {
     jvmArgs '-ea'
     // Minecraft's logger writes logs/ into the working directory.
     workingDir = temporaryDir
+    // clean deletes temporaryDir after it was created at configuration time.
+    doFirst { temporaryDir.mkdirs() }
 }
 tasks.named('check') { dependsOn 'selfCheck' }
 // No JUnit tests; the self-check above is the test.

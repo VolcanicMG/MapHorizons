@@ -8,7 +8,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client explored-chunk sync.
@@ -24,14 +24,14 @@ public record ExploredPayload(boolean full, boolean unrestricted, boolean paintU
                               List<Regions> mine, List<Regions> anyone) implements CustomPacketPayload {
 
     /** Region bitsets for one dimension; {@code words.length == keys.length * 16}. */
-    public record Regions(ResourceLocation dim, long[] keys, long[] words) {
+    public record Regions(Identifier dim, long[] keys, long[] words) {
         public int weight() {
             return keys.length * (Bits.WORDS + 1);
         }
     }
 
     public static final Type<ExploredPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(MapHorizons.MODID, "explored"));
+            new Type<>(Identifier.fromNamespaceAndPath(MapHorizons.MODID, "explored"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ExploredPayload> CODEC =
             CustomPacketPayload.codec(ExploredPayload::write, ExploredPayload::read);
 
@@ -47,7 +47,7 @@ public record ExploredPayload(boolean full, boolean unrestricted, boolean paintU
     private static void writeList(FriendlyByteBuf buf, List<Regions> list) {
         buf.writeVarInt(list.size());
         for (Regions r : list) {
-            buf.writeResourceLocation(r.dim());
+            buf.writeIdentifier(r.dim());
             buf.writeLongArray(r.keys());
             buf.writeLongArray(r.words());
         }
@@ -62,7 +62,7 @@ public record ExploredPayload(boolean full, boolean unrestricted, boolean paintU
         int n = buf.readVarInt();
         List<Regions> out = new ArrayList<>(Math.min(n, 64));
         for (int i = 0; i < n; i++) {
-            ResourceLocation dim = buf.readResourceLocation();
+            Identifier dim = buf.readIdentifier();
             long[] keys = buf.readLongArray();
             long[] words = buf.readLongArray();
             if (words.length != keys.length * Bits.WORDS) throw new IllegalArgumentException("bad explored payload");

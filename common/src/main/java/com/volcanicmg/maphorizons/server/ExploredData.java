@@ -7,28 +7,56 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.core.HolderLookup;
+import com.mojang.logging.LogUtils;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.LevelResource;
 
 /**
  * Chunks each player has been sent, per dimension, as region bitsets. Per-player storage means team changes need
- * no migration. Lives on the overworld as {@code maphorizons_explored}.
+ * no migration. Lives in the world's {@code data/maphorizons/explored.dat}.
  */
 public final class ExploredData extends SavedData {
-    private static final String NAME = "maphorizons_explored";
-    private final Map<UUID, Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>>> players = new HashMap<>();
+    // No DataFixTypes: NeoForge and Fabric API both skip datafixing for null.
+    private static final SavedDataType<ExploredData> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath("maphorizons", "explored"), ExploredData::new,
+            CompoundTag.CODEC.xmap(ExploredData::load, ExploredData::save), null);
+    private final Map<UUID, Map<Identifier, Long2ObjectOpenHashMap<long[]>>> players = new HashMap<>();
 
     public static ExploredData get(MinecraftServer server) {
-        return server.overworld().getDataStorage()
-                // No DataFixTypes: NeoForge and Fabric API both skip datafixing for null.
-                .computeIfAbsent(new Factory<>(ExploredData::new, ExploredData::load, null), NAME);
+        return server.getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    /**
+     * Moves a pre-26.x {@code data/maphorizons_explored.dat} (vanilla's upgrade leaves mod files in place) to the
+     * namespaced path, so upgraded worlds keep their exploration. Call before the first {@link #get}.
+     */
+    public static void migrateLegacyFile(MinecraftServer server) {
+        Path data = server.getWorldPath(LevelResource.DATA);
+        Path old = data.resolve("maphorizons_explored.dat"), now = data.resolve("maphorizons/explored.dat");
+        if (!Files.exists(old)) return;
+        if (Files.exists(now)) {
+            LogUtils.getLogger().warn("MapHorizons: both {} and {} exist; using the second, the first is left untouched",
+                    old, now);
+            return;
+        }
+        try {
+            Files.createDirectories(now.getParent());
+            Files.move(old, now);
+            LogUtils.getLogger().info("MapHorizons: moved {} to {}", old, now);
+        } catch (IOException e) {
+            LogUtils.getLogger().warn("MapHorizons: could not move {}; exploration starts empty", old, e);
+        }
     }
 
     /** @return true if the chunk was newly marked */
-    public boolean mark(UUID player, ResourceLocation dim, int cx, int cz) {
+    public boolean mark(UUID player, Identifier dim, int cx, int cz) {
         long[] words = players.computeIfAbsent(player, k -> new HashMap<>())
                 .computeIfAbsent(dim, k -> new Long2ObjectOpenHashMap<>())
                 .computeIfAbsent(Bits.regionKey(cx, cz), k -> new long[Bits.WORDS]);
@@ -38,8 +66,8 @@ public final class ExploredData extends SavedData {
     }
 
     /** @return the player's regions in a dimension, or null */
-    public Long2ObjectOpenHashMap<long[]> regions(UUID player, ResourceLocation dim) {
-        Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>> dims = players.get(player);
+    public Long2ObjectOpenHashMap<long[]> regions(UUID player, Identifier dim) {
+        Map<Identifier, Long2ObjectOpenHashMap<long[]>> dims = players.get(player);
         return dims == null ? null : dims.get(dim);
     }
 
@@ -48,14 +76,14 @@ public final class ExploredData extends SavedData {
     }
 
     /** @return every dimension anyone explored in */
-    public Set<ResourceLocation> dimensions() {
-        Set<ResourceLocation> out = new java.util.HashSet<>();
+    public Set<Identifier> dimensions() {
+        Set<Identifier> out = new java.util.HashSet<>();
         players.values().forEach(d -> out.addAll(d.keySet()));
         return out;
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    private CompoundTag save() {
+        CompoundTag tag = new CompoundTag();
         CompoundTag all = new CompoundTag();
         players.forEach((uuid, dims) -> {
             CompoundTag p = new CompoundTag();
@@ -78,17 +106,17 @@ public final class ExploredData extends SavedData {
         return tag;
     }
 
-    private static ExploredData load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static ExploredData load(CompoundTag tag) {
         ExploredData data = new ExploredData();
-        CompoundTag all = tag.getCompound("players");
-        for (String id : all.getAllKeys()) {
-            CompoundTag p = all.getCompound(id);
-            Map<ResourceLocation, Long2ObjectOpenHashMap<long[]>> dims = new HashMap<>();
-            for (String dimId : p.getAllKeys()) {
-                ResourceLocation dim = ResourceLocation.tryParse(dimId);
-                CompoundTag d = p.getCompound(dimId);
-                long[] keys = d.getLongArray("k");
-                long[] words = d.getLongArray("w");
+        CompoundTag all = tag.getCompoundOrEmpty("players");
+        for (String id : all.keySet()) {
+            CompoundTag p = all.getCompoundOrEmpty(id);
+            Map<Identifier, Long2ObjectOpenHashMap<long[]>> dims = new HashMap<>();
+            for (String dimId : p.keySet()) {
+                Identifier dim = Identifier.tryParse(dimId);
+                CompoundTag d = p.getCompoundOrEmpty(dimId);
+                long[] keys = d.getLongArray("k").orElse(new long[0]);
+                long[] words = d.getLongArray("w").orElse(new long[0]);
                 if (dim == null || words.length != keys.length * Bits.WORDS) continue;
                 Long2ObjectOpenHashMap<long[]> regions = new Long2ObjectOpenHashMap<>(keys.length);
                 for (int i = 0; i < keys.length; i++)

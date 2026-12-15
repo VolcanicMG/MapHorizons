@@ -24,7 +24,7 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -55,7 +55,7 @@ public final class MapHorizonsFabricClient implements ClientModInitializer {
         if (xaero)
             ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
                 if (XaeroSettingsScreen.is(screen))
-                    ConfigButton.add(screen, Screens.getButtons(screen), Screens.getButtons(screen)::add,
+                    ConfigButton.add(screen, Screens.getWidgets(screen), Screens.getWidgets(screen)::add,
                             parent -> new FabricConfigScreen(parent, file, repaint));
             });
         if (!terrain) return;
@@ -75,8 +75,8 @@ public final class MapHorizonsFabricClient implements ClientModInitializer {
         // Resource packs change texture colours.
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override
-            public ResourceLocation getFabricId() {
-                return ResourceLocation.fromNamespaceAndPath(MapHorizons.MODID, "colours");
+            public Identifier getFabricId() {
+                return Identifier.fromNamespaceAndPath(MapHorizons.MODID, "colours");
             }
 
             @Override

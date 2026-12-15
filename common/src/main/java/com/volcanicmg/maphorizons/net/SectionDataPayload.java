@@ -7,13 +7,13 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: requested DH leaf sections in DH's own network format ({@code FullDataSourceV2DTO.encode}).
  * An empty {@code data} means the server has no data for that section.
  */
-public record SectionDataPayload(ResourceLocation dim, List<Section> sections) implements CustomPacketPayload {
+public record SectionDataPayload(Identifier dim, List<Section> sections) implements CustomPacketPayload {
     /** Keeps each packet well under the 1 MiB clientbound custom payload cap. */
     public static final int MAX_BYTES = 480 * 1024;
 
@@ -21,12 +21,12 @@ public record SectionDataPayload(ResourceLocation dim, List<Section> sections) i
     }
 
     public static final Type<SectionDataPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(MapHorizons.MODID, "section_data"));
+            new Type<>(Identifier.fromNamespaceAndPath(MapHorizons.MODID, "section_data"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SectionDataPayload> CODEC =
             CustomPacketPayload.codec(SectionDataPayload::write, SectionDataPayload::read);
 
     private void write(FriendlyByteBuf buf) {
-        buf.writeResourceLocation(dim);
+        buf.writeIdentifier(dim);
         buf.writeVarInt(sections.size());
         for (Section s : sections) {
             buf.writeLong(s.pos());
@@ -35,7 +35,7 @@ public record SectionDataPayload(ResourceLocation dim, List<Section> sections) i
     }
 
     private static SectionDataPayload read(FriendlyByteBuf buf) {
-        ResourceLocation dim = buf.readResourceLocation();
+        Identifier dim = buf.readIdentifier();
         int n = buf.readVarInt();
         if (n > SectionRequestPayload.MAX * 2) throw new IllegalArgumentException("too many sections");
         List<Section> out = new ArrayList<>(n);

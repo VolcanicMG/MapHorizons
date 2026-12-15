@@ -51,7 +51,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -82,11 +82,11 @@ public final class DhSource {
                             boolean ceiling, int minY, int ceilingY) {
     }
 
-    private record Dirty(ResourceLocation dim, long pos) {
+    private record Dirty(Identifier dim, long pos) {
     }
 
-    private static final Map<ResourceLocation, Attached> LEVELS = new ConcurrentHashMap<>();
-    private static final Map<ResourceLocation, Long2LongOpenHashMap> INDEX = new ConcurrentHashMap<>();
+    private static final Map<Identifier, Attached> LEVELS = new ConcurrentHashMap<>();
+    private static final Map<Identifier, Long2LongOpenHashMap> INDEX = new ConcurrentHashMap<>();
     private static final Queue<Dirty> DIRTY = new ConcurrentLinkedQueue<>();
     private static volatile boolean disabled;
     private static volatile boolean readFailureLogged;
@@ -138,11 +138,11 @@ public final class DhSource {
             }
             ClientLevel mc = Minecraft.getInstance().level;
             if (mc != null) {
-                Attached a = LEVELS.get(mc.dimension().location());
+                Attached a = LEVELS.get(mc.dimension().identifier());
                 if (a == null || a.mcLevel() != mc) tryAttach(mc);
             }
-            Map<ResourceLocation, Long2LongOpenHashMap> changed = new HashMap<>();
-            Map<ResourceLocation, Long2LongOpenHashMap> regions = new HashMap<>();
+            Map<Identifier, Long2LongOpenHashMap> changed = new HashMap<>();
+            Map<Identifier, Long2LongOpenHashMap> regions = new HashMap<>();
             for (Dirty d; (d = DIRTY.poll()) != null; ) {
                 Long2LongOpenHashMap idx = changed.computeIfAbsent(d.dim(),
                         k -> new Long2LongOpenHashMap(INDEX.getOrDefault(k, new Long2LongOpenHashMap())));
@@ -170,7 +170,7 @@ public final class DhSource {
      * wrapper, the only one whose colour lookup works.
      */
     private static void tryAttach(ClientLevel mc) {
-        ResourceLocation dim = mc.dimension().location();
+        Identifier dim = mc.dimension().identifier();
         AbstractDhWorld world = SharedApi.getAbstractDhWorld();
         IDhClientLevel found = null;
         StringBuilder seen = new StringBuilder();
@@ -226,14 +226,14 @@ public final class DhSource {
     }
 
     private static void detachWrapper(IDhApiLevelWrapper w) {
-        for (Map.Entry<ResourceLocation, Attached> e : LEVELS.entrySet()) {
+        for (Map.Entry<Identifier, Attached> e : LEVELS.entrySet()) {
             Attached a = e.getValue();
             // The server or client wrapper of the level we attached; anything else is not ours.
             if (a.colours() == w || a.level().getLevelWrapper() == w) detach(e.getKey(), a);
         }
     }
 
-    private static void detach(ResourceLocation dim, Attached a) {
+    private static void detach(Identifier dim, Attached a) {
         if (!LEVELS.remove(dim, a)) return;
         a.provider().removeDataSourceUpdateListener(a.listener());
         INDEX.remove(dim);
@@ -254,7 +254,7 @@ public final class DhSource {
     }
 
     /** Worker: every leaf section in the DH database becomes a tile bit. */
-    private static void buildIndex(ResourceLocation dim, Attached a) {
+    private static void buildIndex(Identifier dim, Attached a) {
         LongArrayList positions = a.provider().repo.getAllPositions();
         Long2LongOpenHashMap idx = new Long2LongOpenHashMap();
         for (int i = 0; i < positions.size(); i++) {
@@ -276,20 +276,20 @@ public final class DhSource {
     }
 
     /** Any thread: does DH have any leaf data in this Xaero region (512x512 blocks). */
-    public static boolean hasRegion(ResourceLocation dim, int rx, int rz) {
+    public static boolean hasRegion(Identifier dim, int rx, int rz) {
         Long2LongOpenHashMap idx = INDEX.get(dim);
         return idx != null && idx.get(Bits.pack(rx, rz)) != 0;
     }
 
     /** Any thread: does DH have data for the 64x64-block tile containing this chunk. */
-    public static boolean hasChunk(ResourceLocation dim, int cx, int cz) {
+    public static boolean hasChunk(Identifier dim, int cx, int cz) {
         Long2LongOpenHashMap idx = INDEX.get(dim);
         if (idx == null) return false;
         int tx = cx >> 2, tz = cz >> 2;
         return (idx.get(Bits.tileRegionKey(tx, tz)) & Bits.tileBit(tx, tz)) != 0;
     }
 
-    public static boolean isCeiling(ResourceLocation dim) {
+    public static boolean isCeiling(Identifier dim) {
         Attached a = LEVELS.get(dim);
         return a != null && a.ceiling();
     }
@@ -316,11 +316,11 @@ public final class DhSource {
     }
 
     /** The dimension currently attached, or null. Main thread. */
-    public static ResourceLocation attachedDimension() {
+    public static Identifier attachedDimension() {
         ClientLevel mc = Minecraft.getInstance().level;
         if (mc == null) return null;
-        Attached a = LEVELS.get(mc.dimension().location());
-        return a != null && a.mcLevel() == mc ? mc.dimension().location() : null;
+        Attached a = LEVELS.get(mc.dimension().identifier());
+        return a != null && a.mcLevel() == mc ? mc.dimension().identifier() : null;
     }
 
     public static long leafPos(int tx, int tz) {
@@ -336,7 +336,7 @@ public final class DhSource {
     }
 
     /** Any thread: does DH have data for this leaf tile (64x64 blocks). */
-    public static boolean hasTile(ResourceLocation dim, int tx, int tz) {
+    public static boolean hasTile(Identifier dim, int tx, int tz) {
         Long2LongOpenHashMap idx = INDEX.get(dim);
         return idx != null && (idx.get(Bits.tileRegionKey(tx, tz)) & Bits.tileBit(tx, tz)) != 0;
     }
@@ -345,7 +345,7 @@ public final class DhSource {
      * Worker: inserts a section received from the server through DH's own ingest path (merge by generation step,
      * save, update listeners). The listener then indexes and repaints it. Dropped if the level changed.
      */
-    public static void insert(ResourceLocation dim, byte[] encoded) {
+    public static void insert(Identifier dim, byte[] encoded) {
         Attached a = LEVELS.get(dim);
         if (disabled || a == null) return;
         try (FullDataSourceV2DTO dto = FullDataSourceV2DTO.CreateEmptyDataSourceForDecoding()) {
@@ -446,7 +446,7 @@ public final class DhSource {
         }
     }
 
-    private record CanvasKey(ResourceLocation dim, long region) {
+    private record CanvasKey(Identifier dim, long region) {
     }
 
     // ponytail: ~4.5 MB each; raise if more regions than this keep repainting at once while DH generates.
@@ -476,7 +476,7 @@ public final class DhSource {
      * Worker only: reads the region's leaf sections from DH (SQLite) and paints them. Given {@code dirtyTiles} and
      * this region's canvas from its last compute, only those tiles are read again; shading is redone region-wide.
      */
-    public static RegionColours.Result computeRegion(ResourceLocation dim, long regionKey, long dirtyTiles) {
+    public static RegionColours.Result computeRegion(Identifier dim, long regionKey, long dirtyTiles) {
         Attached a = LEVELS.get(dim);
         Long2LongOpenHashMap idx = INDEX.get(dim);
         if (disabled || a == null || idx == null) return NOTHING;
