@@ -1,0 +1,31 @@
+name: Question
+description: Not sure how something works, or whether it's a bug.
+title: "[Question] "
+labels: ["question", "needs triage"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Missing or patchy terrain
+        - Colours & shading
+        - Team exploration (FTB Teams)
+        - Terrain sharing from the server
+        - Nether & other dimensions
+        - Settings & config
+        - Compatibility
+        - Performance
+        - Not sure
+  - type: input
+    id: version
+    attributes:
+      label: MapHorizons version
+      placeholder: "1.1.0"

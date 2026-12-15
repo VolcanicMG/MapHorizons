@@ -1,0 +1,96 @@
+name: Bug report
+description: Something doesn't work the way it should (no crash).
+title: "[Bug] "
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please search the [open issues](https://github.com/VolcanicMG/MapHorizons/issues) first, and use the **Crash report** form if the game crashed or froze.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What went wrong, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Fly past the terrain you've explored
+        2. Open the World Map
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of MapHorizons? Pick all that apply.
+      multiple: true
+      options:
+        - Missing or patchy terrain
+        - Colours & shading
+        - Team exploration (FTB Teams)
+        - Terrain sharing from the server
+        - Nether & other dimensions
+        - Settings & config
+        - Compatibility
+        - Performance
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: map
+    attributes:
+      label: Which map?
+      options:
+        - World Map
+        - Minimap
+        - Both
+        - Not map-specific
+    validations:
+      required: true
+  - type: dropdown
+    id: env
+    attributes:
+      label: Where are you playing?
+      description: On a server or LAN, say in the description whether MapHorizons is installed on the server too.
+      options:
+        - Singleplayer
+        - Dedicated server
+        - LAN
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MapHorizons version
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: NeoForge, Distant Horizons and Xaero's World Map / Minimap versions
+      placeholder: "NeoForge 21.1.262, Distant Horizons 3.3.1, Xaero's World Map 1.47.0, Xaero's Minimap 26.6.0"
+    validations:
+      required: true
+  - type: input
+    id: pack
+    attributes:
+      label: Modpack or other notable mods
+      description: e.g. a modpack name, Sodium/Embeddium, Distant Horizons, Journeymap, shader packs.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: Paste the relevant part of `logs/latest.log`, or attach the file / a link to a paste site such as mclo.gs.
+      render: shell
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or video
+      description: Drag images or a short clip here if they help.
