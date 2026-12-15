@@ -1,0 +1,51 @@
+# A/B screenshots. Same script for the baseline and candidate jar; no repro trigger.
+open mhtest
+waitworld
+wait 100
+cmd gamerule doDaylightCycle false
+cmd time set 6000
+cmd weather clear
+cmd gamerule doWeatherCycle false
+cmd kill @e[type=!minecraft:player]
+cmd gamemode spectator @a
+cmd execute in minecraft:overworld run tp @a 100 120 0 0 90
+wait 900
+cmd kill @e[type=!minecraft:player]
+wait 40
+stats ow-settled
+map 0.5
+wait 200
+shot ow_map_z0.5
+close
+map 2
+wait 200
+shot ow_map_z2
+close
+map 8
+wait 200
+shot ow_map_z8
+close
+wait 200
+shot ow_minimap
+stats ow-done
+cmd execute in minecraft:the_nether run tp @a 0 64 0 0 90
+wait 900
+cmd kill @e[type=!minecraft:player]
+wait 40
+stats ne-settled
+map 0.5
+wait 200
+shot ne_map_z0.5
+close
+map 2
+wait 200
+shot ne_map_z2
+close
+map 8
+wait 200
+shot ne_map_z8
+close
+wait 200
+shot ne_minimap
+stats ne-done
+quit

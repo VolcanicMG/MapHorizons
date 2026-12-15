@@ -1,0 +1,14 @@
+// Shared settings; per-loader wiring lives in neoforge/ and fabric/. Properties come from ../versions/<mc>.properties.
+def props = new Properties()
+file("../versions/${findProperty('mc') ?: '1.21.1'}.properties").withInputStream { props.load(it) }
+
+subprojects {
+    apply plugin: 'java'
+    ext.v = props
+    // Absolute paths passed by run-suite.sh.
+    ext.depsDir = file(findProperty('depsDir') ?: "${System.getProperty('user.home')}/mcdev/deps/${props.mc}/${project.name}")
+    ext.gameDir = file(findProperty('gameDir') ?: 'run')
+    java.toolchain.languageVersion = JavaLanguageVersion.of(props.java as int)
+    sourceSets.main.java.srcDir '../common/src/main/java'
+    tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+}

@@ -1,0 +1,11 @@
+# Nothing the test harness or its runner build produces is ever committed.
+build/
+.gradle/
+run/
+results/
+work/
+worlds/
+*.png
+*.log
+*.jar
+__pycache__/
