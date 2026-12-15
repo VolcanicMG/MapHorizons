@@ -8,6 +8,7 @@ neoForge {
         client {
             client()
             gameDirectory = gameDir
+            jvmArguments.addAll(clientJvmArgs)
         }
     }
     mods {
@@ -17,5 +18,5 @@ neoForge {
 
 // Runtime mods (Xaero, DH and the MapHorizons jar under test) are copied into <gameDir>/mods by run-suite.sh.
 dependencies {
-    compileOnly fileTree(depsDir) { include 'xaeroworldmap-*.jar' }
+    compileOnly fileTree(depsDir) { include 'xaeroworldmap-*.jar', 'xaerolib-*.jar' }
 }

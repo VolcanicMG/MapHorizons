@@ -44,8 +44,8 @@ download a JDK (`org.gradle.java.installations.auto-download=false`).
 Nothing the suite produces can be committed: `--out` inside the git work tree is refused, and `tools/test/.gitignore`
 covers build output, worlds, screenshots, logs and jars.
 
-Needs: JDK `~/.local/jdks/jdk-<java>*` from the versions file (else `JAVA_HOME`), `xvfb-run`, `python3`, and this
-repo's `libs/` for the `build` case (see README). No other tools; the pixel diff is `tools/test/ImgDiff.java`.
+Needs: the versions file's `java_home`, else JDK `~/.local/jdks/jdk-<java>*` (else `JAVA_HOME`), `xvfb-run`,
+`python3`, and the dependency jars the `build` case compiles against (see README). No other tools; the pixel diff is `tools/test/ImgDiff.java`.
 
 ## Test cases
 
@@ -93,9 +93,20 @@ minutes per loader to build the world.
    `project=<version_number>`), checks each file's sha512 against the Modrinth API before saving it to
    `~/mcdev/deps/<mc>/<loader>/` (removing older jars of the same project), and records it in
    `~/mcdev/deps/<mc>/SOURCES.md`. Test jars never go in the repo.
-2. Copy `tools/test/versions/1.21.1.properties` to `<mc>.properties` and set Java, the ModDevGradle and Loom plugin
-   versions, NeoForge, Fabric Loader and Fabric API.
-3. If the new version changed the Minecraft or Xaero APIs the driver uses, adapt `tools/test/runner/` (Fabric's
-   `mappings` line, the `create` command, `Screenshot.grab`, the Xaero calls in `arm`).
+2. Copy `tools/test/versions/1.21.1.properties` (obfuscated, Java 21) or `26.3.properties` (unobfuscated, Java 25)
+   to `<mc>.properties` and set Java, the ModDevGradle and Loom plugin versions, NeoForge, Fabric Loader and Fabric
+   API. Optional keys:
+
+   | Key | Effect |
+   |---|---|
+   | `java_home` | JDK for the runner and the client (`~` allowed), instead of `~/.local/jdks/jdk-<java>*` |
+   | `obfuscated=false` | Fabric runner from `runner/fabric-unobf/` (Loom's no-remap `net.fabricmc.fabric-loom`, no mappings) |
+   | `compat` | Driver code for that Minecraft API: `runner/common/src/<compat>/java` (default `mc1211`; `mc26` for 26.x) |
+   | `client_jvm_args` | Extra client JVM arguments, e.g. `-Drenderpearl.vulkan.allowcpudevice=true`: 26.4 skips CPU Vulkan devices (Xvfb's llvmpipe), and Xvfb has no GLX for OpenGL |
+   | `neo_early_window=false` | Writes `earlyWindowControl = false` to the NeoForge game dir's `config/fml.toml` (NeoForge 26.x's early window can't start under Xvfb) |
+
+3. If the new version changed the Minecraft or Xaero APIs the driver uses, add a `Compat` class for it
+   (`runner/common/src/<compat>/java`: screens, world creation, `Screenshot.grab`, the dimension id, Xaero's texture
+   handle and colour format) and point `compat` at it. `TestDriver` itself calls only APIs every version shares.
 4. Run the suite with `--fresh-world` and a baseline jar from the previous release. Check the screenshots by eye once;
    after that the pixel diffs do the comparing.

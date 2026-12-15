@@ -1,6 +1,5 @@
 package com.volcanicmg.maphorizons.testdriver;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.logging.LogUtils;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -9,18 +8,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.WorldDataConfiguration;
-import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.slf4j.Logger;
 import xaero.map.MapProcessor;
 import xaero.map.WorldMapSession;
@@ -35,6 +26,7 @@ import xaero.map.region.texture.LeafRegionTexture;
  * <p>Commands: {@code create <world> <seed>}, {@code open <world>}, {@code waitworld}, {@code wait <ticks>},
  * {@code cmd <server command>}, {@code map <zoom>}, {@code close}, {@code shot <name>}, {@code stats <tag>},
  * {@code arm [highlight|explored|all]}, {@code quit}. MapHorizons is only reached by reflection so any MapHorizons jar can be tested.
+ * Calls that differ between Minecraft versions go through {@code Compat} (common/src/&lt;compat&gt;/java).
  */
 public final class TestDriver {
     private static final Logger LOG = LogUtils.getLogger();
@@ -70,11 +62,7 @@ public final class TestDriver {
                 case "create" -> {
                     if (!onTitle(mc)) return;
                     String[] w = arg.split(" ");
-                    LevelSettings settings = new LevelSettings(w[0], GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
-                            new GameRules(), WorldDataConfiguration.DEFAULT);
-                    mc.createWorldOpenFlows().createFreshLevel(w[0], settings,
-                            new WorldOptions(Long.parseLong(w[1]), true, false),
-                            WorldPresets::createNormalWorldDimensions, mc.screen);
+                    Compat.createWorld(mc, w[0], Long.parseLong(w[1]));
                 }
                 case "open" -> {
                     if (!onTitle(mc)) return;
@@ -94,18 +82,13 @@ public final class TestDriver {
                     Field f = gui.getDeclaredField("destScale");
                     f.setAccessible(true);
                     f.setDouble(null, Double.parseDouble(arg));
-                    mc.setScreen((Screen) gui.getConstructor(Screen.class, Screen.class, MapProcessor.class, Entity.class)
+                    Compat.setScreen(mc, (Screen) gui.getConstructor(Screen.class, Screen.class, MapProcessor.class, Entity.class)
                             .newInstance(null, null, processor(), mc.player));
                 }
-                case "close" -> mc.setScreen(null);
-                case "shot" -> {
-                    RenderTarget t = mc.getMainRenderTarget();
-                    Screenshot.grab(mc.gameDirectory, arg + ".png", t, c -> {
-                    });
-                    LOG.info("TESTDRIVER shot {} {}x{} minimapCaving={}", arg, t.width, t.height, minimapCaving());
-                }
+                case "close" -> Compat.setScreen(mc, null);
+                case "shot" -> LOG.info("TESTDRIVER shot {} {} minimapCaving={}", arg, Compat.shot(mc, arg), minimapCaving());
                 case "stats" -> LOG.info("TESTDRIVER stats [{}] dim={} pos={} caveLayer={} {}", arg,
-                        mc.level.dimension().location(), mc.player.blockPosition().toShortString(),
+                        Compat.dimension(mc), mc.player.blockPosition().toShortString(),
                         processor().getCurrentCaveLayer(), mapHorizons("client.Diagnostics", "summary"));
                 case "arm" -> arm(mc, processor(), arg.isEmpty() ? "all" : arg);
                 case "quit" -> {
@@ -124,11 +107,12 @@ public final class TestDriver {
 
     /** True on the title screen; after 10 s on another pre-world screen (e.g. a mod's update notice), goes there. */
     private static boolean onTitle(Minecraft mc) {
-        if (mc.screen instanceof TitleScreen) return true;
-        if (mc.level == null && mc.screen != null && ++titleWait > 200) {
-            LOG.info("TESTDRIVER leaving {} for the title screen", mc.screen.getClass().getName());
+        Screen screen = Compat.screen(mc);
+        if (screen instanceof TitleScreen) return true;
+        if (mc.level == null && screen != null && ++titleWait > 200) {
+            LOG.info("TESTDRIVER leaving {} for the title screen", screen.getClass().getName());
             titleWait = 0;
-            mc.setScreen(new TitleScreen());
+            Compat.setScreen(mc, new TitleScreen());
         }
         return false;
     }
@@ -167,7 +151,7 @@ public final class TestDriver {
         for (LeafRegionTexture t : armed)
             LOG.info("TESTDRIVER tile {} {}: toUpload={} uploaded={} colorBuffer={} format={} textureVersion={}",
                     t.getTileChunk().getX(), t.getTileChunk().getZ(), t.shouldUpload(), t.isUploaded(),
-                    t.getColorBuffer() != null, t.getColorBufferFormat(), t.getTextureVersion());
+                    t.getColorBuffer() != null, Compat.format(t), t.getTextureVersion());
         if (armed.stream().noneMatch(LeafRegionTexture::shouldUpload)) {
             LOG.info("TESTDRIVER all armed tiles uploaded, no crash");
             armed.clear();
@@ -196,7 +180,7 @@ public final class TestDriver {
                         if (tc == null) continue;
                         LeafRegionTexture t = tc.getLeafTexture();
                         if (tc.getLoadState() < 2 || !tc.hasHighlights() || tc.getToUpdateBuffers() || t.shouldUpload()
-                                || t.getGlColorTexture() == -1 || !painted(mc, tc, instance, colour)) continue;
+                                || !Compat.hasGlTexture(t) || !painted(mc, tc, instance, colour)) continue;
                         (tc.hasHadTerrain() ? explored : paintOnly).add(tc);
                     }
             }
@@ -223,7 +207,7 @@ public final class TestDriver {
             LOG.info("TESTDRIVER armed tile {} {} ({}; blocks x {}..{}, z {}..{}) layer {}: colorBuffer={} format={} toUpload={}",
                     tc.getX(), tc.getZ(), hadTerrain ? "explored" : "highlight-only", tc.getX() << 6,
                     (tc.getX() << 6) + 63, tc.getZ() << 6, (tc.getZ() << 6) + 63, layer, t.getColorBuffer() != null,
-                    t.getColorBufferFormat(), t.shouldUpload());
+                    Compat.format(t), t.shouldUpload());
         }
         LOG.info("TESTDRIVER armed {} ({})", pick.size(), mode);
     }

@@ -17,6 +17,7 @@ loom {
         client {
             // Loom resolves runDir against the project dir, so pass it relative.
             runDir = projectDir.toPath().relativize(gameDir.toPath()).toString()
+            vmArgs(clientJvmArgs)
         }
     }
 }
