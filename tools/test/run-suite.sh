@@ -41,8 +41,9 @@ CACHE=$HOME/mcdev/cache/maphorizons-test
 PIX_TOLERANCE=${PIX_TOLERANCE:-0.1}            # % of pixels allowed to differ by more than 8/255
 MEAN_LIMIT=${MEAN_LIMIT:-0.5}                  # mean per-channel difference (0-255) allowed; catches uniform tints
 MINIMAP_CROP=${MINIMAP_CROP:-"12 12 126 126"}  # x y w h inside Xaero's minimap frame in an 854x480 screenshot
-# Environment-only log lines (offline Mojang auth, no audio/narrator in Xvfb), ignored by the log comparison.
-NOISE=${NOISE:-'yggdrasil|chat session|publickeys|narrator|openal|soundsystem|sound engine'}
+# Environment-only log lines (offline Mojang auth, no audio/narrator in Xvfb, Xaero's update check without network),
+# ignored by the log comparison.
+NOISE=${NOISE:-'yggdrasil|chat session|publickeys|narrator|openal|soundsystem|sound engine|while checking versions'}
 SUMMARY=$OUT/summary.md
 echo "# MapHorizons test suite: MC $MC, $(date '+%F %T')" > "$SUMMARY"
 [ -n "$NOTE" ] && { echo "" >> "$SUMMARY"; echo "_${NOTE}_" >> "$SUMMARY"; echo "$NOTE"; }
