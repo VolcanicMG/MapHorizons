@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.1
+
+- Fixed a crash in Xaero's World Map (`NullPointerException ... "this.colorBuffer" is null` in
+  `LeafRegionTexture.uploadNonCache`), seen in the Nether in singleplayer (issue #1). Xaero can drop a map tile's
+  colour buffer while the tile is still waiting to be uploaded; with MapHorizons painting that tile, the upload then
+  failed and took the game down. MapHorizons now lets that upload finish without the missing buffer. The underlying
+  Xaero bug is still there; this only stops it crashing. No config or behaviour changes.
+- Jar names now include the Minecraft version: `maphorizons-neoforge-1.21.1-1.3.1.jar` and
+  `maphorizons-fabric-1.21.1-1.3.1.jar`. Remove the old jar when updating, or the mod id loads twice.
+
 ## 1.3.0
 
 - Distant Horizons 3.4: built against DH 3.4.0 and now requires DH 3.4.x (NeoForge `[3.4,3.5)`, Fabric breaks

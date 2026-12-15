@@ -13,7 +13,7 @@ subprojects {
 
     version = mod_version
     group = mod_group_id
-    base.archivesName = "${mod_id}-${project.name}"
+    base.archivesName = "${mod_id}-${project.name}-${minecraft_version}"
     java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
     tasks.withType(JavaCompile).configureEach {

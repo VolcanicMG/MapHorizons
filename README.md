@@ -11,7 +11,7 @@ textures.
 
 ## Install
 
-Use `maphorizons-neoforge-<version>.jar` on NeoForge and `maphorizons-fabric-<version>.jar` on Fabric.
+Use `maphorizons-neoforge-1.21.1-<version>.jar` on NeoForge and `maphorizons-fabric-1.21.1-<version>.jar` on Fabric.
 
 | Loader | Side | Requires | Optional |
 |---|---|---|---|
@@ -138,9 +138,12 @@ maven.ftb.dev, `architectury-fabric-13.0.11` from maven.architectury.dev) and th
 jar used by both.
 
 `build` also runs `selfCheck` (in `common`), an assert-based check of the bitsets, terrain maths and the Fabric
-config file. The jars land in `neoforge/build/libs/maphorizons-neoforge-<version>.jar` and
-`fabric/build/libs/maphorizons-fabric-<version>.jar`. Dev servers: `./gradlew :neoforge:runServer` or
+config file. The jars land in `neoforge/build/libs/maphorizons-neoforge-1.21.1-<version>.jar` and
+`fabric/build/libs/maphorizons-fabric-1.21.1-<version>.jar`. Dev servers: `./gradlew :neoforge:runServer` or
 `:fabric:runServer` (the Fabric run includes Distant Horizons).
+
+In-game tests (headless World Map / Minimap A/B screenshots, crash repros, smoke runs on both loaders):
+[TESTING.md](TESTING.md).
 
 ## License
 
