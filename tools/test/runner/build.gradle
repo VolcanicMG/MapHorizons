@@ -9,6 +9,10 @@ subprojects {
     ext.depsDir = file(findProperty('depsDir') ?: "${System.getProperty('user.home')}/mcdev/deps/${props.mc}/${project.name}")
     ext.gameDir = file(findProperty('gameDir') ?: 'run')
     java.toolchain.languageVersion = JavaLanguageVersion.of(props.java as int)
-    sourceSets.main.java.srcDir '../common/src/main/java'
+    sourceSets.main.java.srcDir "${rootDir}/common/src/main/java"
+    // Version-specific Minecraft calls (Compat): common/src/<compat>/java, default mc1211.
+    sourceSets.main.java.srcDir "${rootDir}/common/src/${props.compat ?: 'mc1211'}/java"
+    // Extra client JVM arguments from the versions file (space-separated).
+    ext.clientJvmArgs = (props.client_jvm_args ?: '').tokenize(' ')
     tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 }

@@ -31,7 +31,10 @@ fi
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 VERS=$HERE/versions/$MC.properties; [ -f "$VERS" ] || { echo "no $VERS"; exit 2; }
 prop() { grep -E "^$1=" "$VERS" | cut -d= -f2-; }
-JV=$(prop java); JH=$(ls -d "$HOME"/.local/jdks/jdk-"$JV"* 2>/dev/null | head -1); export JAVA_HOME=${JH:-${JAVA_HOME:-}}
+# JDK: the versions file's java_home if set, else ~/.local/jdks/jdk-<java>*, else JAVA_HOME.
+JV=$(prop java); JH=$(prop java_home); JH=${JH/#\~/$HOME}
+[ -n "$JH" ] && [ -d "$JH" ] || JH=$(ls -d "$HOME"/.local/jdks/jdk-"$JV"* 2>/dev/null | head -1)
+export JAVA_HOME=${JH:-${JAVA_HOME:-}}
 JAR_TOOL=$JAVA_HOME/bin/jar; [ -x "$JAR_TOOL" ] || { echo "no jar tool at $JAR_TOOL (set JAVA_HOME)"; exit 2; }
 MOD_VERSION=$(grep '^mod_version=' "$REPO/gradle.properties" | cut -d= -f2)
 CACHE=$HOME/mcdev/cache/maphorizons-test
@@ -91,6 +94,13 @@ launch() {
   # Production jars go in mods/: NeoForge loads them as is, Fabric Loader remaps them (and their nested jars) at startup.
   for g in $(prop deps); do cp "$HOME/mcdev/deps/$MC/$ld"/$g "$game/mods/"; done; cp "$jar" "$game/mods/"
   cp "$HERE/scripts/$sc" "$game/devscript.txt"
+  # NeoForge 26.x: its early loading window can't start under Xvfb (versions file: neo_early_window=false).
+  if [ "$ld" = neoforge ] && [ "$(prop neo_early_window)" = false ]; then
+    mkdir -p "$game/config"
+    grep -q '^earlyWindowControl' "$game/config/fml.toml" 2>/dev/null \
+      && sed -i 's/^earlyWindowControl.*/earlyWindowControl = false/' "$game/config/fml.toml" \
+      || echo 'earlyWindowControl = false' >> "$game/config/fml.toml"
+  fi
   # Silent: no sound device in Xvfb, and nothing should reach the desktop's audio server.
   grep -q '^soundCategory_master:' "$game/options.txt" 2>/dev/null && sed -i 's/^soundCategory_master:.*/soundCategory_master:0.0/' "$game/options.txt" \
     || echo 'soundCategory_master:0.0' >> "$game/options.txt"

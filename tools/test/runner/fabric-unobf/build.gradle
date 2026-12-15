@@ -1,0 +1,27 @@
+// Fabric runner for unobfuscated Minecraft (26.x): Loom's no-remap plugin, no mappings. Sources are fabric/'s.
+plugins {
+    id 'net.fabricmc.fabric-loom'
+}
+
+sourceSets.main {
+    java.srcDir '../fabric/src/main/java'
+    resources.srcDir '../fabric/src/main/resources'
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${v.mc}"
+    implementation "net.fabricmc:fabric-loader:${v.fabric_loader}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${v.fabric_api}"
+    compileOnly fileTree(depsDir) { include 'xaeroworldmap-*.jar', 'xaerolib-*.jar' }
+    // Runtime mods (Xaero, DH and the MapHorizons jar under test) are copied into <gameDir>/mods by run-suite.sh.
+}
+
+loom {
+    runs {
+        client {
+            // Loom resolves runDir against the project dir, so pass it relative.
+            runDir = projectDir.toPath().relativize(gameDir.toPath()).toString()
+            vmArgs(clientJvmArgs)
+        }
+    }
+}
