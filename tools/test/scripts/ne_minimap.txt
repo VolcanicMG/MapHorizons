@@ -1,0 +1,20 @@
+# A/B retry of the Nether minimap shot alone, used when the two A/B runs' Minimaps settled on different cave layers.
+open mhtest
+waitworld
+wait 100
+cmd gamerule doDaylightCycle false
+cmd time set 6000
+cmd weather clear
+cmd gamerule doWeatherCycle false
+cmd gamemode spectator @a
+cmd execute in minecraft:the_nether run tp @a 0 64 0 0 90
+wait 900
+cmd kill @e[type=!minecraft:player]
+wait 40
+map 8
+wait 200
+close
+wait 200
+shot ne_minimap
+stats ne-retry
+quit

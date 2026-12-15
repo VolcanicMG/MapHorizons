@@ -49,20 +49,36 @@ result() { echo "| $1 | $2 | $3 | $4 |" >> "$SUMMARY"; echo "[$1] $2: $3 - $4"; 
 jarfor() { echo "${1//\{loader\}/$2}"; }
 has() { [[ ,$CASES, == *,$1,* ]]; }
 
-# Kill the running client: its session (xvfb-run, Gradle wrapper), anything with its game dir on the command line or
-# as working directory (Gradle's single-use daemon and the Minecraft JVM run in their own session).
-CUR_SID=""; CUR_GAME=""
+# This run's client processes, by process tree only (no path matching, so a tail/viewer/shell on the game
+# dir is never touched): our setsid session (xvfb-run, Xvfb, Gradle wrapper); each java whose parent is in that session
+# (the single-use Gradle daemon this run's wrapper forked, which starts its own session); and the java processes in
+# that daemon's session (the Minecraft JVM). Long-lived daemons other builds use have no parent in our session.
+CUR_SID=""; CUR_DAEMONS=""
+sidof() { ps -o sid= -p "$1" 2>/dev/null | tr -d ' '; }
+# javadaemons: session-leading java processes whose parent is in our session (this run's single-use Gradle daemons).
+javadaemons() {
+  local p pid ppid
+  for p in /proc/[0-9]*; do
+    pid=${p#/proc/}; [ "$(cat "$p/comm" 2>/dev/null)" = java ] || continue
+    ppid=$(awk '{print $4}' "$p/stat" 2>/dev/null) || continue
+    [ "$(sidof "$pid")" = "$pid" ] && [ "$(sidof "$ppid")" = "$CUR_SID" ] && echo "$pid"
+  done
+}
+trackclient() { [ -n "$CUR_SID" ] && CUR_DAEMONS=$(printf '%s\n' $CUR_DAEMONS $(javadaemons) | sort -u); }
 killclient() {
-  local sig
+  [ -n "$CUR_SID" ] || return 0
+  local sig d p
+  trackclient
   for sig in TERM KILL; do
-    [ -n "$CUR_SID" ] && pkill -$sig -s "$CUR_SID" 2>/dev/null
-    if [ -n "$CUR_GAME" ]; then
-      pkill -$sig -f -- "$CUR_GAME" 2>/dev/null
-      for p in /proc/[0-9]*; do [ "$(readlink "$p/cwd" 2>/dev/null)" = "$CUR_GAME" ] && kill -$sig "${p#/proc/}" 2>/dev/null; done
-    fi
+    pkill -$sig -s "$CUR_SID" 2>/dev/null
+    for d in $CUR_DAEMONS; do   # the daemon and the Minecraft JVM it started share the daemon's session
+      for p in /proc/[0-9]*; do
+        [ "$(cat "$p/comm" 2>/dev/null)" = java ] && [ "$(sidof "${p#/proc/}")" = "$d" ] && kill -$sig "${p#/proc/}" 2>/dev/null
+      done
+    done
     [ $sig = TERM ] && sleep 5
   done
-  CUR_SID=""
+  CUR_SID=""; CUR_DAEMONS=""
 }
 trap 'killclient; exit 130' INT TERM
 trap 'killclient' EXIT
@@ -81,9 +97,10 @@ launch() {
   setsid env -u WAYLAND_DISPLAY -u PULSE_SERVER xvfb-run -a -s "-screen 0 1600x900x24" "$REPO/gradlew" --no-daemon \
     --no-configuration-cache -p "$HERE/runner" -Pmc="$MC" -Ploader="$ld" -PdepsDir="$HOME/mcdev/deps/$MC/$ld" \
     -PgameDir="$game" ":$ld:runClient" > "$dir/gradle.log" 2>&1 < /dev/null &
-  CUR_SID=$!; CUR_GAME=$game
+  CUR_SID=$!
   local end=$((SECONDS + to))
   while [ $SECONDS -lt $end ] && kill -0 "$CUR_SID" 2>/dev/null; do
+    trackclient
     grep -q 'TESTDRIVER quit' "$game/logs/latest.log" 2>/dev/null && { sleep 20; break; }
     grep -qE 'Incompatible mods found|Mod resolution failed|Exception in thread "main"' "$dir/gradle.log" && { echo "client failed to start" >> "$dir/gradle.log"; break; }
     sleep 3
@@ -104,23 +121,25 @@ setkey() { sed -i -E "$2" "$1" && grep -qE "$3" "$1"; }
 # world <loader> <jar>: cached test world with Distant Horizons data for both dimensions, in $WORLD. Runs in this shell
 # (not a subshell) so the INT/TERM trap can stop its clients.
 world() {
-  local ld=$1 jar=$2 w=$CACHE/$MC-$1 game=$OUT/work/$1/game
+  local ld=$1 jar=$2 w=$CACHE/$MC-$1 game=$OUT/work/$1/game lk tmp
+  mkdir -p "$CACHE"; exec {lk}>"$CACHE/$MC-$ld.lock"; flock "$lk"   # one world build per MC version and loader at a time
   if [ $FRESH = 1 ] || [ ! -f "$w/.complete" ]; then
     rm -rf "$game"; mkdir -p "$game"
     printf 'onboardAccessibility:false\nrenderDistance:2\nsimulationDistance:5\nmaxFps:60\npauseOnLostFocus:false\ntutorialStep:none\njoinedFirstServer:true\nskipMultiplayerWarning:true\nnarrator:0\nsoundCategory_master:0.0\n' > "$game/options.txt"
     launch "$ld" "$jar" - init.txt "$OUT/$ld/world-init" 600
-    quitok "$OUT/$ld/world-init" || { echo "world init run failed" >&2; return 1; }
+    quitok "$OUT/$ld/world-init" || { echo "world init run failed" >&2; exec {lk}>&-; return 1; }
     local dh=$game/config/DistantHorizons.toml mh=$game/config/maphorizons-client.toml
     setkey "$dh" 's/(generationMaxChunkRadius = ).*/\132/' 'generationMaxChunkRadius = 32$' \
       && setkey "$dh" 's/(enableAutoUpdater = ).*/\1false/' 'enableAutoUpdater = false$' \
-      && setkey "$mh" 's/(debugLogging = ).*/\1true/' 'debugLogging = true$' || { echo "config edit failed" >&2; return 1; }
+      && setkey "$mh" 's/(debugLogging = ).*/\1true/' 'debugLogging = true$' || { echo "config edit failed" >&2; exec {lk}>&-; return 1; }
     launch "$ld" "$jar" - pregen.txt "$OUT/$ld/world-pregen" 900
-    quitok "$OUT/$ld/world-pregen" || { echo "pregen run failed, world not cached" >&2; return 1; }
-    setkey "$dh" 's/(generationMaxChunkRadius = ).*/\11/' 'generationMaxChunkRadius = 1$' || return 1  # no new DH generation in tests
-    rm -rf "$w.tmp"; mkdir -p "$w.tmp"; cp -a "$game"/. "$w.tmp"/
-    rm -rf "$w.tmp"/{logs,screenshots,crash-reports,devscript.txt,mods} "$w.tmp"/saves/mhtest/session.lock
-    date > "$w.tmp/.complete"; rm -rf "$w"; mv "$w.tmp" "$w"
+    quitok "$OUT/$ld/world-pregen" || { echo "pregen run failed, world not cached" >&2; exec {lk}>&-; return 1; }
+    setkey "$dh" 's/(generationMaxChunkRadius = ).*/\11/' 'generationMaxChunkRadius = 1$' || { exec {lk}>&-; return 1; }  # no new DH generation in tests
+    tmp=$(mktemp -d "$w.tmp.XXXX"); cp -a "$game"/. "$tmp"/
+    rm -rf "$tmp"/{logs,screenshots,crash-reports,devscript.txt,mods} "$tmp"/saves/mhtest/session.lock
+    date > "$tmp/.complete"; rm -rf "$w"; mv "$tmp" "$w"
   fi
+  exec {lk}>&-
   WORLD=$w
 }
 
@@ -181,13 +200,25 @@ for LD in $LOADERS; do
       launch "$LD" "$CJAR" "$WORLD" ab.txt "$B" 700
       : > "$D/pixels.txt"; bad=0; n=0
       # Nether minimap: Xaero's auto cave mode can settle on a different layer between identical runs (surface roof
-      # vs cave). Compared strictly when both runs show the same layer, else reported as info with both layers.
-      cav() { grep -h "TESTDRIVER shot ne_minimap " "$1/latest.log" | grep -oE 'minimapCaving=[^ ]+' | tail -1; }
+      # vs cave). If both runs logged a numeric layer and they differ, the shot is retaken once in both; only if the
+      # layers still differ is it info only. A missing or non-numeric layer ("none") means a strict comparison.
+      cav() { grep -h "TESTDRIVER shot ne_minimap " "$1/latest.log" 2>/dev/null | grep -oE 'minimapCaving=[^ ]+' | tail -1 | cut -d= -f2; }
+      isnum() { [[ $1 =~ ^-?[0-9]+$ ]]; }
+      layersdiffer() { isnum "$1" && isnum "$2" && [ "$1" != "$2" ]; }
+      NEA=$A/screenshots/ne_minimap.png; NEB=$B/screenshots/ne_minimap.png; neinfo=""
       cava=$(cav "$A"); cavb=$(cav "$B")
-      neinfo=""; [ -n "$cava" ] && [ -n "$cavb" ] && [ "$cava" != "$cavb" ] && neinfo=" [info only: minimap cave layer baseline $cava vs candidate $cavb]"
+      if layersdiffer "$cava" "$cavb"; then
+        echo "Nether minimap layers differ (baseline $cava, candidate $cavb): retaking once" >> "$D/pixels.txt"
+        launch "$LD" "$BJAR" "$WORLD" ne_minimap.txt "$D/retry/baseline" 400
+        launch "$LD" "$CJAR" "$WORLD" ne_minimap.txt "$D/retry/candidate" 400
+        cava=$(cav "$D/retry/baseline"); cavb=$(cav "$D/retry/candidate")
+        NEA=$D/retry/baseline/screenshots/ne_minimap.png; NEB=$D/retry/candidate/screenshots/ne_minimap.png
+        layersdiffer "$cava" "$cavb" && neinfo=" [info only: minimap cave layer baseline $cava vs candidate $cavb, also on retry]"
+      fi
       for f in $(ls "$A/screenshots" 2>/dev/null); do
         crop=""; [[ $f == *minimap* ]] && crop=$MINIMAP_CROP
-        line=$(imgdiff "$A/screenshots/$f" "$B/screenshots/$f" "$D/diff/$f" $crop)
+        fa=$A/screenshots/$f; fb=$B/screenshots/$f; [ "$f" = ne_minimap.png ] && { fa=$NEA; fb=$NEB; }
+        line=$(imgdiff "$fa" "$fb" "$D/diff/$f" $crop)
         info=""; [[ $f == ne_minimap* ]] && info=$neinfo
         echo "$line${crop:+ (minimap crop $crop)}$info" >> "$D/pixels.txt"; n=$((n + 1))
         [ -n "$info" ] && continue

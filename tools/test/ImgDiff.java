@@ -1,5 +1,6 @@
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.Locale;
 import javax.imageio.ImageIO;
 
 /**
@@ -39,8 +40,8 @@ public class ImgDiff {
                 }
             }
         ImageIO.write(out, "png", new File(args[2]));
-        System.out.printf("%s vs %s: %dx%d px, AE=%d (%.3f%%), >8=%d, maxDelta=%d, mean=%.4f%s%n", new File(args[0]).getName(),
+        System.out.printf(Locale.ROOT, "%s vs %s: %dx%d px, AE=%d (%.3f%%), >8=%d, maxDelta=%d, mean=%.4f%s%n", new File(args[0]).getName(),
                 new File(args[1]).getName(), w, h, ae, 100.0 * ae / (w * (double) h), gt8, max, sum / (3.0 * w * h),
-                ae == 0 ? "" : String.format(", bbox=(%d,%d)-(%d,%d)", minX, minY, maxX, maxY));
+                ae == 0 ? "" : String.format(Locale.ROOT, ", bbox=(%d,%d)-(%d,%d)", minX, minY, maxX, maxY));
     }
 }
