@@ -2,19 +2,40 @@
 
 Repository: https://github.com/VolcanicMG/MapHorizons · Issues: https://github.com/VolcanicMG/MapHorizons/issues
 
-NeoForge 1.21.1 mod by VolcanicMG that paints [Distant Horizons](https://modrinth.com/mod/distanthorizons) terrain
+NeoForge and Fabric mod by VolcanicMG that paints [Distant Horizons](https://modrinth.com/mod/distanthorizons) terrain
 onto Xaero's World Map, limited to what your team has explored. Chunks Xaero has never mapped get DH's colours;
 anything Xaero has really mapped always wins. Nothing is written into Xaero's save data.
 
 Xaero's Minimap in "use world map chunks" mode shows the same painted terrain, because it draws the World Map's
 textures.
 
+## Versions
+
+Latest release: **1.3.1**. Each Minecraft version lives on its own branch, with its own source, changelog and build
+steps.
+
+| Minecraft | Branch | NeoForge | Fabric Loader | Java | Distant Horizons | Team mode (FTB Teams) |
+|---|---|---|---|---|---|---|
+| 1.21.1 | [`1.21.1`](https://github.com/VolcanicMG/MapHorizons/tree/1.21.1) | 21.1.262+ | 0.16+ | 21 | 3.4.x | Yes |
+| 26.3 | [`26.3`](https://github.com/VolcanicMG/MapHorizons/tree/26.3) | 26.3.0.119+ | 0.19.5+ | 25 | 3.4.x | Not yet |
+| 26.4 | [`26.4`](https://github.com/VolcanicMG/MapHorizons/tree/26.4) | 26.4.0.33-beta+ | 0.19.5+ | 25 | 3.4.x | Not yet |
+
+FTB Teams has no 26.x release yet, so the 26.x builds have no team mode. What's new in each release:
+[CHANGELOG](https://github.com/VolcanicMG/MapHorizons/blob/1.21.1/CHANGELOG.md).
+
 ## Install
+
+Use `maphorizons-neoforge-<minecraft>-<version>.jar` on NeoForge and `maphorizons-fabric-<minecraft>-<version>.jar` on
+Fabric, e.g. `maphorizons-fabric-1.21.1-1.3.1.jar`. Remove any older MapHorizons jar when updating (the name changed in
+1.2.0 and 1.3.1), or the mod loads twice.
 
 | Side | Requires | Optional |
 |---|---|---|
-| Server | NeoForge 21.1.262+ | FTB Teams (team scoping) |
-| Client | NeoForge 21.1.262+, Xaero's World Map, Distant Horizons 3.3.x | Xaero's Minimap |
+| Server | NeoForge, or Fabric Loader + Fabric API | FTB Teams (team scoping, 1.21.1 only), Distant Horizons (terrain sharing) |
+| Client | NeoForge, or Fabric Loader + Fabric API; Xaero's World Map; Distant Horizons 3.4.x | Xaero's Minimap |
+
+Loader versions per Minecraft version are in the table above. MapHorizons 1.3.0+ needs Distant Horizons 3.4.x; use
+MapHorizons 1.2.0 (1.21.1) with DH 3.3.x.
 
 The network channel is optional both ways: a client with the mod can join a server without it, and the server only
 sends to clients that have it. A dedicated server never loads Xaero, Distant Horizons or client classes.
@@ -29,7 +50,7 @@ to those.
 |---|---|---|
 | Full atlas (default) | `teamScoped=false`, `showUnexploredTerrain=true` | All Distant Horizons data |
 | Open | `teamScoped=false`, `showUnexploredTerrain=false` | What any player explored |
-| Team | FTB Teams installed, `teamScoped=true` | What anyone on your team or an allied team explored (`shareWithAllies=false` limits it to your team) |
+| Team (1.21.1 only for now) | FTB Teams installed, `teamScoped=true` | What anyone on your team or an allied team explored (`shareWithAllies=false` limits it to your team) |
 
 With team scoping and `showUnexploredTerrain=true` you see your team's exploration plus everything nobody has
 explored; only other teams' explored areas stay hidden.
@@ -61,7 +82,11 @@ End and other dimensions without a ceiling paint the topmost block.
 
 ## Config
 
-Server (`<world>/serverconfig/maphorizons-server.toml`):
+Server: `config/maphorizons-server.toml` on both loaders. NeoForge reloads it live; Fabric reads it once at server
+start (restart to apply changes). On Fabric, out-of-range numbers are clamped and the file is rewritten with every
+key, like NeoForge does. On NeoForge a world-level copy, if present, overrides `config/`:
+`<world>/serverconfig/maphorizons-server.toml` on 1.21.1, `<world>/syncedconfig/maphorizons-server.toml` on 26.x
+(an old `serverconfig/` copy is ignored there and logged as a warning).
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -73,7 +98,7 @@ Server (`<world>/serverconfig/maphorizons-server.toml`):
 | `shareKBps` | `512` | Sharing bandwidth per player, KB/s. |
 | `shareGlobalKBps` | `4096` | Sharing bandwidth for all players, KB/s. |
 
-Client (`config/maphorizons-client.toml`):
+Client (`config/maphorizons-client.toml`, both loaders):
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -100,8 +125,11 @@ surface blocks.
 
 ## Settings in game
 
-Mods > MapHorizons > Config, or the **MapHorizons…** button in a free corner of Xaero's World Map settings
-screen. Server settings are editable there in singleplayer. Client changes apply live.
+The **MapHorizons…** button in a free corner of Xaero's World Map settings screen, on both loaders. Client
+changes apply live.
+
+- NeoForge: also Mods > MapHorizons > Config; server settings are editable there in singleplayer.
+- Fabric: a simple screen for the client settings only; edit `config/maphorizons-server.toml` for the server.
 
 ## How it works
 
@@ -113,14 +141,10 @@ screen. Server settings are editable there in singleplayer. Client changes apply
 
 ## Build
 
-```sh
-mkdir -p libs   # copy the exact pack jars listed in build.gradle into libs/ (gitignored);
-                # xaerolib comes from META-INF/jarjar/ inside the Xaero jars
-JAVA_HOME=/path/to/jdk-21 ./gradlew build
-```
-
-`build` also runs `selfCheck`, an assert-based check of the bitsets and terrain maths. The jar lands in
-`build/libs/maphorizons-1.0.0.jar`.
+Check out the branch for your Minecraft version and follow its README: 1.21.1 builds on Java 21 against jars you copy
+into `libs/`, 26.x builds on Java 25 against jars in `deps_dir` (default `~/mcdev/deps/<minecraft>/<loader>/`). Every branch uses the
+MultiLoader layout (`common`, `neoforge`, `fabric`); `./gradlew build` also runs `selfCheck`, an assert-based check of
+the bitsets and terrain maths. In-game tests: `TESTING.md` on each branch.
 
 ## License
 
