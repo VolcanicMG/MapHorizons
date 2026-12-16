@@ -2,7 +2,7 @@
 
 Repository: https://github.com/VolcanicMG/MapHorizons · Issues: https://github.com/VolcanicMG/MapHorizons/issues
 
-NeoForge and Fabric 1.21.1 mod by VolcanicMG that paints [Distant Horizons](https://modrinth.com/mod/distanthorizons) terrain
+NeoForge and Fabric mod for Minecraft 1.21.1 (this branch; 26.3 and 26.4 live on their own branches) by VolcanicMG that paints [Distant Horizons](https://modrinth.com/mod/distanthorizons) terrain
 onto Xaero's World Map, limited to what your team has explored. Chunks Xaero has never mapped get DH's colours;
 anything Xaero has really mapped always wins. Nothing is written into Xaero's save data.
 
@@ -16,9 +16,9 @@ Use `maphorizons-neoforge-1.21.1-<version>.jar` on NeoForge and `maphorizons-fab
 | Loader | Side | Requires | Optional |
 |---|---|---|---|
 | NeoForge | Server | NeoForge 21.1.262+ | FTB Teams (team scoping), Distant Horizons (terrain sharing) |
-| NeoForge | Client | NeoForge 21.1.262+, Xaero's World Map, Distant Horizons 3.3.x | Xaero's Minimap |
+| NeoForge | Client | NeoForge 21.1.262+, Xaero's World Map, Distant Horizons 3.4.x | Xaero's Minimap |
 | Fabric | Server | Fabric Loader 0.16+, Fabric API | FTB Teams (team scoping), Distant Horizons (terrain sharing) |
-| Fabric | Client | Fabric Loader 0.16+, Fabric API, Xaero's World Map, Distant Horizons 3.3.x | Xaero's Minimap |
+| Fabric | Client | Fabric Loader 0.16+, Fabric API, Xaero's World Map, Distant Horizons 3.4.x | Xaero's Minimap |
 
 The network channel is optional both ways: a client with the mod can join a server without it, and the server only
 sends to clients that have it. A dedicated server never loads Xaero, Distant Horizons or client classes.
