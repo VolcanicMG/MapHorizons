@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2
+
+- Distant Horizons 3.5: now runs with it. 1.3.1 refused to load with DH 3.5 (its version limit was below 3.5); the same jar works
+  with DH 3.4 and 3.5, and painting is unchanged. DH's new rendering format doesn't affect the map, which reads DH's
+  stored terrain.
+- No upper Distant Horizons version limit any more, so a new DH release doesn't stop the game from starting. If a
+  future DH is incompatible, terrain painting turns itself off and says so in the log.
+
 ## 1.3.1 for Minecraft 26.4
 
 - Minecraft 26.4 builds for NeoForge (26.4.0.33-beta+; NeoForge has no stable 26.4 release yet) and Fabric (Fabric API
