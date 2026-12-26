@@ -11,14 +11,14 @@ textures.
 
 ## Versions
 
-Latest release: **1.3.1**. Each Minecraft version lives on its own branch, with its own source, changelog and build
+Latest release: **1.3.2**. Each Minecraft version lives on its own branch, with its own source, changelog and build
 steps.
 
 | Minecraft | Branch | NeoForge | Fabric Loader | Java | Distant Horizons | Team mode (FTB Teams) |
 |---|---|---|---|---|---|---|
-| 1.21.1 | [`1.21.1`](https://github.com/VolcanicMG/MapHorizons/tree/1.21.1) | 21.1.262+ | 0.16+ | 21 | 3.4.x | Yes |
-| 26.3 | [`26.3`](https://github.com/VolcanicMG/MapHorizons/tree/26.3) | 26.3.0.119+ | 0.19.5+ | 25 | 3.4.x | Not yet |
-| 26.4 | [`26.4`](https://github.com/VolcanicMG/MapHorizons/tree/26.4) | 26.4.0.33-beta+ | 0.19.5+ | 25 | 3.4.x | Not yet |
+| 1.21.1 | [`1.21.1`](https://github.com/VolcanicMG/MapHorizons/tree/1.21.1) | 21.1.262+ | 0.16+ | 21 | 3.4+ | Yes |
+| 26.3 | [`26.3`](https://github.com/VolcanicMG/MapHorizons/tree/26.3) | 26.3.0.119+ | 0.19.5+ | 25 | 3.4+ | Not yet |
+| 26.4, 26.4.1 | [`26.4`](https://github.com/VolcanicMG/MapHorizons/tree/26.4) | 26.4.0.33-beta+ | 0.19.5+ | 25 | 3.4+ | Not yet |
 
 FTB Teams has no 26.x release yet, so the 26.x builds have no team mode. What's new in each release:
 [CHANGELOG](https://github.com/VolcanicMG/MapHorizons/blob/1.21.1/CHANGELOG.md).
@@ -26,16 +26,19 @@ FTB Teams has no 26.x release yet, so the 26.x builds have no team mode. What's 
 ## Install
 
 Use `maphorizons-neoforge-<minecraft>-<version>.jar` on NeoForge and `maphorizons-fabric-<minecraft>-<version>.jar` on
-Fabric, e.g. `maphorizons-fabric-1.21.1-1.3.1.jar`. Remove any older MapHorizons jar when updating (the name changed in
+Fabric, e.g. `maphorizons-fabric-1.21.1-1.3.2.jar`. Remove any older MapHorizons jar when updating (the name changed in
 1.2.0 and 1.3.1), or the mod loads twice.
 
 | Side | Requires | Optional |
 |---|---|---|
 | Server | NeoForge, or Fabric Loader + Fabric API | FTB Teams (team scoping, 1.21.1 only), Distant Horizons (terrain sharing) |
-| Client | NeoForge, or Fabric Loader + Fabric API; Xaero's World Map; Distant Horizons 3.4.x | Xaero's Minimap |
+| Client | NeoForge, or Fabric Loader + Fabric API; Xaero's World Map; Distant Horizons 3.4+ | Xaero's Minimap |
 
-Loader versions per Minecraft version are in the table above. MapHorizons 1.3.0+ needs Distant Horizons 3.4.x; use
-MapHorizons 1.2.0 (1.21.1) with DH 3.3.x.
+Loader versions per Minecraft version are in the table above. MapHorizons 1.3.2 works with Distant Horizons 3.4 and
+3.5; 1.3.0 and 1.3.1 load with 3.4.x only. Use MapHorizons 1.2.0 (1.21.1) with DH 3.3.x.
+
+On Minecraft 26.4.1 use NeoForge 26.4.1.3-beta or older until Xaero's mods support newer builds: Xaero's World Map
+1.47.7 and Minimap 26.6.6 crash on login there, with or without MapHorizons.
 
 The network channel is optional both ways: a client with the mod can join a server without it, and the server only
 sends to clients that have it. A dedicated server never loads Xaero, Distant Horizons or client classes.
