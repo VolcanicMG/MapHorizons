@@ -7,6 +7,7 @@
   stored terrain.
 - No upper Distant Horizons version limit any more, so a new DH release doesn't stop the game from starting. If a
   future DH is incompatible, terrain painting turns itself off and says so in the log.
+- Minecraft 26.4.1: the 26.4 jars now load on it too.
 
 ## 1.3.1 for Minecraft 26.4
 

@@ -2,7 +2,7 @@
 
 Repository: https://github.com/VolcanicMG/MapHorizons · Issues: https://github.com/VolcanicMG/MapHorizons/issues
 
-NeoForge and Fabric mod for Minecraft 26.4 (this branch; 26.3 and 1.21.1 live on their own branches) by VolcanicMG that paints [Distant Horizons](https://modrinth.com/mod/distanthorizons) terrain
+NeoForge and Fabric mod for Minecraft 26.4 and 26.4.1 (this branch; 26.3 and 1.21.1 live on their own branches) by VolcanicMG that paints [Distant Horizons](https://modrinth.com/mod/distanthorizons) terrain
 onto Xaero's World Map, limited to what your team has explored. Chunks Xaero has never mapped get DH's colours;
 anything Xaero has really mapped always wins. Nothing is written into Xaero's save data.
 
@@ -11,7 +11,7 @@ textures.
 
 ## Install
 
-Use `maphorizons-neoforge-26.4-<version>.jar` on NeoForge and `maphorizons-fabric-26.4-<version>.jar` on Fabric. Java 25.
+Use `maphorizons-neoforge-26.4-<version>.jar` on NeoForge and `maphorizons-fabric-26.4-<version>.jar` on Fabric, for both 26.4 and 26.4.1. Java 25.
 
 | Loader | Side | Requires | Optional |
 |---|---|---|---|

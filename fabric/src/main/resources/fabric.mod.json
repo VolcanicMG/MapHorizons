@@ -22,7 +22,7 @@
   "depends": {
     "fabricloader": ">=0.19.5",
     "fabric-api": "*",
-    "minecraft": "${minecraft_version}",
+    "minecraft": ["26.4", "26.4.1"],
     "java": ">=${java_version}"
   },
   "breaks": {
