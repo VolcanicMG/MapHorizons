@@ -43,7 +43,7 @@ PIX_TOLERANCE=${PIX_TOLERANCE:-0.1}            # % of pixels allowed to differ b
 MEAN_LIMIT=${MEAN_LIMIT:-0.5}                  # mean per-channel difference (0-255) allowed; catches uniform tints
 MINIMAP_CROP=${MINIMAP_CROP:-"12 12 126 126"}  # x y w h inside Xaero's minimap frame in an 854x480 screenshot
 # Environment-only log lines (offline Mojang auth, no audio/narrator in Xvfb, Xaero's update check without network),
-# ignored by the log comparison.
+# ignored by the log comparison and the smoke case.
 NOISE=${NOISE:-'yggdrasil|chat session|publickeys|narrator|openal|soundsystem|sound engine|while checking versions'}
 SUMMARY=$OUT/summary.md
 echo "# MapHorizons test suite: MC $MC, $(date '+%F %T')" > "$SUMMARY"
@@ -278,7 +278,7 @@ for LD in $LOADERS; do
   if has smoke; then
     S=$OUT/$LD/smoke; launch "$LD" "$CJAR" "$WORLD" smoke.txt "$S" 700
     painted=$(grep -h 'TESTDRIVER stats \[ne-smoke\]' "$S/latest.log" | grep -oE 'regions computed=[0-9]+' | grep -oE '[0-9]+' | tail -1)
-    mherr=$(grep -E '/ERROR\]' "$S/latest.log" | grep -ciE 'maphorizons|xaero' || true)
+    mherr=$(grep -E '/ERROR\]' "$S/latest.log" | grep -viE "$NOISE" | grep -ciE 'maphorizons|xaero' || true)
     mhwarn=$(grep -cE 'WARN\].*MapHorizons:' "$S/latest.log" || true)
     if quitok "$S" && [ "$mherr" = 0 ] && [ "$mhwarn" = 0 ] && [ "${painted:-0}" -gt 0 ]; then
       result "$LD" smoke PASS "Overworld + Nether moves, no crash, no MapHorizons warnings or MapHorizons/Xaero errors, regions computed=$painted"
