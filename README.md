@@ -12,6 +12,7 @@ textures.
 ## Install
 
 Use `maphorizons-neoforge-26.4-<version>.jar` on NeoForge and `maphorizons-fabric-26.4-<version>.jar` on Fabric, for both 26.4 and 26.4.1. Java 25.
+On 26.4.1 use NeoForge 26.4.1.3-beta or older until Xaero's mods support newer builds (they crash on login there).
 
 | Loader | Side | Requires | Optional |
 |---|---|---|---|

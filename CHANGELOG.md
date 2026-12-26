@@ -7,7 +7,8 @@
   stored terrain.
 - No upper Distant Horizons version limit any more, so a new DH release doesn't stop the game from starting. If a
   future DH is incompatible, terrain painting turns itself off and says so in the log.
-- Minecraft 26.4.1: the 26.4 jars now load on it too.
+- Minecraft 26.4.1: the 26.4 jars now load on it too. On NeoForge, use 26.4.1.3-beta or older for now: Xaero's mods
+  (World Map 1.47.7, Minimap 26.6.6) crash on 26.4.1.4-beta and newer when a player joins, with or without MapHorizons.
 
 ## 1.3.1 for Minecraft 26.4
 
