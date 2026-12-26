@@ -24,6 +24,7 @@ tools/test/run-suite.sh --loader fabric --cases repro,smoke --jar /path/to/mapho
 | `--cases` | `build,selfcheck,ab,repro,smoke`; without `--baseline`, `ab` is left out and `summary.md` says so | Comma-separated subset. Unknown names are rejected. Asking for `ab` explicitly without `--baseline` is a FAIL |
 | `--expect-baseline-crash` | `auto` | `yes`: the baseline must crash in `repro`. `auto`: yes when the baseline jar has no 1.3.1 guard (checked in its `LeafTextureMixin`). `no`: just report it |
 | `--out` | `~/mcdev/results/maphorizons/<mc>-<timestamp>/` | Results folder |
+| `--deps` | `~/mcdev/deps/<mc>` | Folder with `<loader>/` runtime mods, to run the same jar against another Distant Horizons version (the `build` case still compiles against the default) |
 | `--fresh-world` | off | Rebuild the cached test world |
 
 Tolerances (environment variables): `PIX_TOLERANCE` (default 0.1, % of pixels allowed to differ by more than 8/255),

@@ -16,9 +16,9 @@ Use `maphorizons-neoforge-26.3-<version>.jar` on NeoForge and `maphorizons-fabri
 | Loader | Side | Requires | Optional |
 |---|---|---|---|
 | NeoForge | Server | NeoForge 26.3.0.119+ | Distant Horizons (terrain sharing) |
-| NeoForge | Client | NeoForge 26.3.0.119+, Xaero's World Map, Distant Horizons 3.4.x | Xaero's Minimap |
+| NeoForge | Client | NeoForge 26.3.0.119+, Xaero's World Map, Distant Horizons 3.4+ | Xaero's Minimap |
 | Fabric | Server | Fabric Loader 0.19.5+, Fabric API | Distant Horizons (terrain sharing) |
-| Fabric | Client | Fabric Loader 0.19.5+, Fabric API, Xaero's World Map, Distant Horizons 3.4.x | Xaero's Minimap |
+| Fabric | Client | Fabric Loader 0.19.5+, Fabric API, Xaero's World Map, Distant Horizons 3.4+ | Xaero's Minimap |
 
 FTB Teams has no 26.x release yet, so the 26.3 builds have no team mode (see Build to re-enable it).
 

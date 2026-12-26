@@ -1,22 +1,23 @@
 #!/bin/bash
 # MapHorizons headless test suite. See TESTING.md.
 # run-suite.sh [--mc 1.21.1] [--loader neoforge|fabric|both] [--jar PATH] [--baseline PATH]
-#              [--cases build,selfcheck,ab,repro,smoke] [--expect-baseline-crash auto|yes|no] [--out DIR] [--fresh-world]
-# PATH may contain {loader}. Default --jar: this checkout's built jar. Dependencies: ~/mcdev/deps/<mc>/<loader>/.
+#              [--cases build,selfcheck,ab,repro,smoke] [--expect-baseline-crash auto|yes|no] [--out DIR] [--deps DIR] [--fresh-world]
+# PATH may contain {loader}. Default --jar: this checkout's built jar. Dependencies: <--deps, default ~/mcdev/deps/<mc>>/<loader>/.
 set -u -o pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../.." && pwd)
 ALL_CASES=build,selfcheck,ab,repro,smoke
-MC=1.21.1; LOADERS=both; JAR=""; BASE=""; CASES=""; OUT=""; FRESH=0; EXPECT_CRASH=auto
+MC=1.21.1; LOADERS=both; JAR=""; BASE=""; CASES=""; OUT=""; FRESH=0; EXPECT_CRASH=auto; DEPSROOT=""
 while [ $# -gt 0 ]; do
   case $1 in
     --mc) MC=$2; shift ;; --loader) LOADERS=$2; shift ;; --jar) JAR=$2; shift ;; --baseline) BASE=$2; shift ;;
-    --cases) CASES=$2; shift ;; --out) OUT=$2; shift ;; --fresh-world) FRESH=1 ;;
+    --cases) CASES=$2; shift ;; --out) OUT=$2; shift ;; --deps) DEPSROOT=$2; shift ;; --fresh-world) FRESH=1 ;;
     --expect-baseline-crash) EXPECT_CRASH=$2; shift ;;
     -h|--help) sed -n '2,5p' "$0"; exit 0 ;; *) echo "unknown arg $1"; exit 2 ;;
   esac; shift
 done
 for c in ${CASES//,/ }; do [[ ,$ALL_CASES, == *,$c,* ]] || { echo "unknown case '$c' (known: $ALL_CASES)"; exit 2; }; done
 [[ $EXPECT_CRASH =~ ^(auto|yes|no)$ ]] || { echo "--expect-baseline-crash must be auto, yes or no"; exit 2; }
+DEPSROOT=${DEPSROOT:-$HOME/mcdev/deps/$MC}
 NOTE=""
 if [ -z "$CASES" ]; then   # default list: A/B needs a baseline jar
   CASES=$ALL_CASES; [ -z "$BASE" ] && { CASES=build,selfcheck,repro,smoke; NOTE="ab not run: no --baseline given"; }
@@ -93,7 +94,7 @@ launch() {
   if [ "$st" != - ]; then rm -rf "$game"; mkdir -p "$game"; cp -a "$st"/. "$game"/; fi
   mkdir -p "$game/mods" "$dir"; rm -rf "$game"/{logs,screenshots,crash-reports} "$game"/mods/*.jar
   # Production jars go in mods/: NeoForge loads them as is, Fabric Loader remaps them (and their nested jars) at startup.
-  for g in $(prop deps); do cp "$HOME/mcdev/deps/$MC/$ld"/$g "$game/mods/"; done; cp "$jar" "$game/mods/"
+  for g in $(prop deps); do cp "$DEPSROOT/$ld"/$g "$game/mods/"; done; cp "$jar" "$game/mods/"
   cp "$HERE/scripts/$sc" "$game/devscript.txt"
   # NeoForge 26.x: its early loading window can't start under Xvfb (versions file: neo_early_window=false).
   if [ "$ld" = neoforge ] && [ "$(prop neo_early_window)" = false ]; then
@@ -106,7 +107,7 @@ launch() {
   grep -q '^soundCategory_master:' "$game/options.txt" 2>/dev/null && sed -i 's/^soundCategory_master:.*/soundCategory_master:0.0/' "$game/options.txt" \
     || echo 'soundCategory_master:0.0' >> "$game/options.txt"
   setsid env -u WAYLAND_DISPLAY -u PULSE_SERVER xvfb-run -a -s "-screen 0 1600x900x24" "$REPO/gradlew" --no-daemon \
-    --no-configuration-cache -p "$HERE/runner" -Pmc="$MC" -Ploader="$ld" -PdepsDir="$HOME/mcdev/deps/$MC/$ld" \
+    --no-configuration-cache -p "$HERE/runner" -Pmc="$MC" -Ploader="$ld" -PdepsDir="$DEPSROOT/$ld" \
     -PgameDir="$game" ":$ld:runClient" > "$dir/gradle.log" 2>&1 < /dev/null &
   CUR_SID=$!
   local end=$((SECONDS + to))
@@ -175,7 +176,7 @@ defjar() {
 }
 
 for LD in $LOADERS; do
-  DEPS=$HOME/mcdev/deps/$MC/$LD
+  DEPS=$DEPSROOT/$LD
   [ -d "$DEPS" ] && ls "$DEPS"/*.jar >/dev/null 2>&1 || { result "$LD" deps FAIL "missing $DEPS (tools/test/fetch-deps.py $MC $LD)"; continue; }
   dupe=""; for g in $(prop deps); do [ "$(ls "$DEPS"/$g 2>/dev/null | wc -l)" = 1 ] || dupe="$dupe $g"; done
   [ -z "$dupe" ] || { result "$LD" deps FAIL "need exactly one jar per pattern in $DEPS:$dupe"; continue; }
