@@ -16,9 +16,9 @@ Use `maphorizons-neoforge-1.21.1-<version>.jar` on NeoForge and `maphorizons-fab
 | Loader | Side | Requires | Optional |
 |---|---|---|---|
 | NeoForge | Server | NeoForge 21.1.262+ | FTB Teams (team scoping), Distant Horizons (terrain sharing) |
-| NeoForge | Client | NeoForge 21.1.262+, Xaero's World Map, Distant Horizons 3.4.x | Xaero's Minimap |
+| NeoForge | Client | NeoForge 21.1.262+, Xaero's World Map, Distant Horizons 3.4+ | Xaero's Minimap |
 | Fabric | Server | Fabric Loader 0.16+, Fabric API | FTB Teams (team scoping), Distant Horizons (terrain sharing) |
-| Fabric | Client | Fabric Loader 0.16+, Fabric API, Xaero's World Map, Distant Horizons 3.4.x | Xaero's Minimap |
+| Fabric | Client | Fabric Loader 0.16+, Fabric API, Xaero's World Map, Distant Horizons 3.4+ | Xaero's Minimap |
 
 The network channel is optional both ways: a client with the mod can join a server without it, and the server only
 sends to clients that have it. A dedicated server never loads Xaero, Distant Horizons or client classes.

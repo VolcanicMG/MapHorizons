@@ -26,6 +26,6 @@
     "java": ">=21"
   },
   "breaks": {
-    "distanthorizons": ["<3.4", ">=3.5"]
+    "distanthorizons": "<3.4"
   }
 }

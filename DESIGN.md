@@ -50,7 +50,9 @@ on-disk format (undocumented, versioned, overwritten); there is no Xaero API for
 
 ## Client: read DH data (DH 3.4.0 internals; 3.3.1 originally, isolated in one class `DhSource`)
 
-Pin `distanthorizons` to `[3.4,3.5)` (was `[3.3,3.4)` until 1.3.0); catch `LinkageError` and disable cleanly.
+Require `distanthorizons` `[3.4,)`, no upper limit since 1.3.2: `[3.4,3.5)` kept the game from starting with DH 3.5, although
+nothing MapHorizons reads had changed. An incompatible DH is handled at run time instead: catch `LinkageError` and
+disable cleanly. Every DH release still gets a suite run (`--deps`).
 - On a multiplayer client, `DhApi.Delayed.terrainRepo` reads `DhClientLevel.remoteDataSourceProvider`
   (`RemoteFullDataSourceProvider`): the client's SQLite of LODs received from the server, kept across sessions.
   With default DH settings this is full block detail (DetailLevel 0) everywhere.
